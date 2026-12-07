@@ -1,10 +1,12 @@
-package BC5_Notificaciones;
+package pe.edu.unsa.menteencasa.notificaciones.domain;
+
+import pe.edu.unsa.menteencasa.comun.DatosAuditoria;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * Aggregate Root del bounded context de Notificaciones.
+ * Aggregate Root del módulo de Notificaciones.
  * Representa un recordatorio programado para un estudiante.
  */
 public class Recordatorio {
@@ -14,6 +16,7 @@ public class Recordatorio {
     private final String mensaje;
     private final LocalDateTime fechaProgramada;
     private boolean activo;
+    private DatosAuditoria auditoria;
 
     public Recordatorio(UUID estudianteId, String mensaje, LocalDateTime fechaProgramada) {
         if (mensaje == null || mensaje.trim().isEmpty()) {
@@ -30,13 +33,17 @@ public class Recordatorio {
         this.mensaje = mensaje;
         this.fechaProgramada = fechaProgramada;
         this.activo = true;
+        this.auditoria = new DatosAuditoria();
     }
 
     /**
      * Desactiva el recordatorio para que deje de notificarse.
      */
     public void desactivar() {
-        this.activo = false;
+        if (this.activo) {
+            this.activo = false;
+            this.auditoria = this.auditoria.actualizar();
+        }
     }
 
     public UUID getId() {
@@ -57,5 +64,9 @@ public class Recordatorio {
 
     public boolean isActivo() {
         return activo;
+    }
+
+    public DatosAuditoria getAuditoria() {
+        return auditoria;
     }
 }

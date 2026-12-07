@@ -1,11 +1,10 @@
-package BC5_Notificaciones;
+package pe.edu.unsa.menteencasa.notificaciones.domain;
 
 import java.util.List;
 import java.util.UUID;
 
 /**
- * Puerto del dominio para persistir Recordatorio.
- * Firma alineada con el diagrama de clases (MenteenCasa.png).
+ * Puerto del dominio para persistir {@link Recordatorio}.
  */
 public interface RecordatorioRepository {
 

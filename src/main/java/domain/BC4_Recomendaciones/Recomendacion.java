@@ -1,6 +1,6 @@
 package BC4_Recomendaciones;
 
-import comun.DatosAuditoria;
+import pe.edu.unsa.menteencasa.comun.DatosAuditoria;
 
 import java.util.UUID;
 
