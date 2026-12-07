@@ -9,7 +9,7 @@ import BC2_SeguimientoEmocional.Emocion;
 import BC2_SeguimientoEmocional.EscalaEmocional;
 import BC2_SeguimientoEmocional.ResumenSemanal;
 import BC4_Recomendaciones.Recomendacion;
-import BC5_Notificaciones.Recordatorio;
+import pe.edu.unsa.menteencasa.notificaciones.domain.Recordatorio;
 import BC6_PrivacidadSeguridad.Consentimiento;
 import BC6_PrivacidadSeguridad.PoliticaPrivacidad;
 import org.springframework.web.bind.annotation.GetMapping;
