@@ -1,4 +1,4 @@
-package BC6_PrivacidadSeguridad;
+package pe.edu.unsa.menteencasa.privacidad.domain;
 
 import java.util.Optional;
 

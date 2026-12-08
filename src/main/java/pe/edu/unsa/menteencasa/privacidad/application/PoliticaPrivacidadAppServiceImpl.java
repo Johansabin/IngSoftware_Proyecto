@@ -1,8 +1,8 @@
-package application.BC6_PrivacidadSeguridad;
+package pe.edu.unsa.menteencasa.privacidad.application;
 
-import BC6_PrivacidadSeguridad.Consentimiento;
-import BC6_PrivacidadSeguridad.PoliticaPrivacidad;
-import BC6_PrivacidadSeguridad.PoliticaPrivacidadRepository;
+import pe.edu.unsa.menteencasa.privacidad.domain.Consentimiento;
+import pe.edu.unsa.menteencasa.privacidad.domain.PoliticaPrivacidad;
+import pe.edu.unsa.menteencasa.privacidad.domain.PoliticaPrivacidadRepository;
 
 import java.util.Objects;
 import java.util.UUID;

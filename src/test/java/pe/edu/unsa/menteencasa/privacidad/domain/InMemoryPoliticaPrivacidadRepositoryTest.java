@@ -1,4 +1,4 @@
-package BC6_PrivacidadSeguridad;
+package pe.edu.unsa.menteencasa.privacidad.domain;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -10,7 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import infrastructure.BC6_PrivacidadSeguridad.InMemoryPoliticaPrivacidadRepository;
+import pe.edu.unsa.menteencasa.privacidad.infrastructure.InMemoryPoliticaPrivacidadRepository;
 
 /**
  * Issue #10 - Capa de Repositorio del Modulo 6 (SetUp / TearDown).

@@ -1,7 +1,7 @@
-package infrastructure.BC6_PrivacidadSeguridad;
+package pe.edu.unsa.menteencasa.privacidad.infrastructure;
 
-import BC6_PrivacidadSeguridad.PoliticaPrivacidad;
-import BC6_PrivacidadSeguridad.PoliticaPrivacidadRepository;
+import pe.edu.unsa.menteencasa.privacidad.domain.PoliticaPrivacidad;
+import pe.edu.unsa.menteencasa.privacidad.domain.PoliticaPrivacidadRepository;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

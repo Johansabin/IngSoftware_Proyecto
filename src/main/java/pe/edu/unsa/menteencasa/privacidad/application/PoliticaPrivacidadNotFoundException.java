@@ -1,4 +1,4 @@
-package application.BC6_PrivacidadSeguridad;
+package pe.edu.unsa.menteencasa.privacidad.application;
 
 /**
  * Indica que no hay ninguna politica de privacidad vigente registrada.
