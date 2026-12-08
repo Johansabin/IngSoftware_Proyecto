@@ -1,4 +1,4 @@
-package application.BC4_Recomendaciones;
+package pe.edu.unsa.menteencasa.recomendaciones.application;
 
 /**
  * DTO de entrada para el caso de uso de creacion de recomendaciones.

@@ -1,4 +1,4 @@
-package application.BC4_Recomendaciones;
+package pe.edu.unsa.menteencasa.recomendaciones.application;
 
 import java.util.UUID;
 

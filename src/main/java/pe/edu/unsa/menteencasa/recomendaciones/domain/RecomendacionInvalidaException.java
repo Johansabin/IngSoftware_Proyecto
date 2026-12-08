@@ -1,4 +1,4 @@
-package BC4_Recomendaciones;
+package pe.edu.unsa.menteencasa.recomendaciones.domain;
 
 /**
  * Excepcion de dominio que indica que una {@link Recomendacion} no cumple sus

@@ -1,4 +1,4 @@
-package BC4_Recomendaciones;
+package pe.edu.unsa.menteencasa.recomendaciones.domain;
 
 import pe.edu.unsa.menteencasa.comun.DatosAuditoria;
 

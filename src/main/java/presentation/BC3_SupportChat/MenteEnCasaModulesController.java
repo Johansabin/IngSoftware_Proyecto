@@ -8,7 +8,7 @@ import pe.edu.unsa.menteencasa.seguimiento.domain.BitacoraEmocional;
 import pe.edu.unsa.menteencasa.seguimiento.domain.Emocion;
 import pe.edu.unsa.menteencasa.seguimiento.domain.EscalaEmocional;
 import pe.edu.unsa.menteencasa.seguimiento.domain.ResumenSemanal;
-import BC4_Recomendaciones.Recomendacion;
+import pe.edu.unsa.menteencasa.recomendaciones.domain.Recomendacion;
 import pe.edu.unsa.menteencasa.notificaciones.domain.Recordatorio;
 import BC6_PrivacidadSeguridad.Consentimiento;
 import BC6_PrivacidadSeguridad.PoliticaPrivacidad;

@@ -1,4 +1,4 @@
-package BC4_Recomendaciones;
+package pe.edu.unsa.menteencasa.recomendaciones.domain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -10,7 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import infrastructure.BC4_Recomendaciones.InMemoryRecomendacionRepository;
+import pe.edu.unsa.menteencasa.recomendaciones.infrastructure.InMemoryRecomendacionRepository;
 
 class RecomendacionServiceTest {
 

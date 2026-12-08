@@ -1,4 +1,4 @@
-package BC4_Recomendaciones;
+package pe.edu.unsa.menteencasa.recomendaciones.domain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

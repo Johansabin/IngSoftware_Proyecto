@@ -1,9 +1,9 @@
-package application.BC4_Recomendaciones;
+package pe.edu.unsa.menteencasa.recomendaciones.application;
 
-import BC4_Recomendaciones.Recomendacion;
-import BC4_Recomendaciones.RecomendacionFactory;
-import BC4_Recomendaciones.RecomendacionRepository;
-import BC4_Recomendaciones.RecomendacionService;
+import pe.edu.unsa.menteencasa.recomendaciones.domain.Recomendacion;
+import pe.edu.unsa.menteencasa.recomendaciones.domain.RecomendacionFactory;
+import pe.edu.unsa.menteencasa.recomendaciones.domain.RecomendacionRepository;
+import pe.edu.unsa.menteencasa.recomendaciones.domain.RecomendacionService;
 
 import java.util.List;
 import java.util.Objects;

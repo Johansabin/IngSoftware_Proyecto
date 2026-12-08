@@ -1,12 +1,12 @@
-package application.BC4_Recomendaciones;
+package pe.edu.unsa.menteencasa.recomendaciones.application;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import BC4_Recomendaciones.Recomendacion;
-import infrastructure.BC4_Recomendaciones.InMemoryRecomendacionRepository;
+import pe.edu.unsa.menteencasa.recomendaciones.domain.Recomendacion;
+import pe.edu.unsa.menteencasa.recomendaciones.infrastructure.InMemoryRecomendacionRepository;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

@@ -1,4 +1,4 @@
-package BC4_Recomendaciones;
+package pe.edu.unsa.menteencasa.recomendaciones.domain;
 
 import java.util.Comparator;
 import java.util.List;

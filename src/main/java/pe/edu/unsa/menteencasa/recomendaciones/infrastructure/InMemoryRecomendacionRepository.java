@@ -1,7 +1,7 @@
-package infrastructure.BC4_Recomendaciones;
+package pe.edu.unsa.menteencasa.recomendaciones.infrastructure;
 
-import BC4_Recomendaciones.Recomendacion;
-import BC4_Recomendaciones.RecomendacionRepository;
+import pe.edu.unsa.menteencasa.recomendaciones.domain.Recomendacion;
+import pe.edu.unsa.menteencasa.recomendaciones.domain.RecomendacionRepository;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

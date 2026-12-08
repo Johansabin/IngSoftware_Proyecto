@@ -1,7 +1,7 @@
-package presentation.BC4_Recomendaciones;
+package pe.edu.unsa.menteencasa.recomendaciones.api;
 
-import application.BC4_Recomendaciones.CrearRecomendacionRequest;
-import application.BC4_Recomendaciones.RecomendacionAppService;
+import pe.edu.unsa.menteencasa.recomendaciones.application.CrearRecomendacionRequest;
+import pe.edu.unsa.menteencasa.recomendaciones.application.RecomendacionAppService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -50,7 +50,7 @@ public class RecomendacionController {
 
     @GetMapping
     public List<RecomendacionResponse> listar(@RequestParam(required = false) String tipo) {
-        List<BC4_Recomendaciones.Recomendacion> recomendaciones = (tipo == null || tipo.isBlank())
+        List<pe.edu.unsa.menteencasa.recomendaciones.domain.Recomendacion> recomendaciones = (tipo == null || tipo.isBlank())
                 ? recomendacionAppService.listarRecomendaciones()
                 : recomendacionAppService.buscarPorTipo(tipo);
 

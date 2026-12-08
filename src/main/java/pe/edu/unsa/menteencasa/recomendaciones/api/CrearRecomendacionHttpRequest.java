@@ -1,4 +1,4 @@
-package presentation.BC4_Recomendaciones;
+package pe.edu.unsa.menteencasa.recomendaciones.api;
 
 /**
  * Cuerpo JSON recibido al crear una recomendacion.

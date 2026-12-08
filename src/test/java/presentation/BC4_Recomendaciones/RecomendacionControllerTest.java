@@ -1,11 +1,11 @@
-package presentation.BC4_Recomendaciones;
+package pe.edu.unsa.menteencasa.recomendaciones.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import BC4_Recomendaciones.RecomendacionRepository;
-import application.BC4_Recomendaciones.RecomendacionAppService;
+import pe.edu.unsa.menteencasa.recomendaciones.domain.RecomendacionRepository;
+import pe.edu.unsa.menteencasa.recomendaciones.application.RecomendacionAppService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

@@ -1,6 +1,6 @@
-package presentation.BC4_Recomendaciones;
+package pe.edu.unsa.menteencasa.recomendaciones.api;
 
-import BC4_Recomendaciones.Recomendacion;
+import pe.edu.unsa.menteencasa.recomendaciones.domain.Recomendacion;
 
 import java.time.LocalDateTime;
 import java.util.UUID;

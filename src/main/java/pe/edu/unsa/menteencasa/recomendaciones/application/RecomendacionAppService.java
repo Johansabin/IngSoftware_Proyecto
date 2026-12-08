@@ -1,6 +1,6 @@
-package application.BC4_Recomendaciones;
+package pe.edu.unsa.menteencasa.recomendaciones.application;
 
-import BC4_Recomendaciones.Recomendacion;
+import pe.edu.unsa.menteencasa.recomendaciones.domain.Recomendacion;
 
 import java.util.List;
 import java.util.UUID;

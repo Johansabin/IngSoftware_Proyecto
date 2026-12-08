@@ -1,9 +1,9 @@
-package presentation.BC4_Recomendaciones;
+package pe.edu.unsa.menteencasa.recomendaciones.api;
 
-import BC4_Recomendaciones.RecomendacionRepository;
-import application.BC4_Recomendaciones.RecomendacionAppService;
-import application.BC4_Recomendaciones.RecomendacionAppServiceImpl;
-import infrastructure.BC4_Recomendaciones.InMemoryRecomendacionRepository;
+import pe.edu.unsa.menteencasa.recomendaciones.domain.RecomendacionRepository;
+import pe.edu.unsa.menteencasa.recomendaciones.application.RecomendacionAppService;
+import pe.edu.unsa.menteencasa.recomendaciones.application.RecomendacionAppServiceImpl;
+import pe.edu.unsa.menteencasa.recomendaciones.infrastructure.InMemoryRecomendacionRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
