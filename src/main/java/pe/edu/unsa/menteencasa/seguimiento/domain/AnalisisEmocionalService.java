@@ -1,4 +1,4 @@
-package BC2_SeguimientoEmocional;
+package pe.edu.unsa.menteencasa.seguimiento.domain;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;

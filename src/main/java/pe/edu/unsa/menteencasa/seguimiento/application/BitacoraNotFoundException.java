@@ -1,4 +1,4 @@
-package application.BC2_SeguimientoEmocional;
+package pe.edu.unsa.menteencasa.seguimiento.application;
 
 import java.util.UUID;
 

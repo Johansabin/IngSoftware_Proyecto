@@ -1,4 +1,4 @@
-package BC2_SeguimientoEmocional;
+package pe.edu.unsa.menteencasa.seguimiento.domain;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import pe.edu.unsa.menteencasa.comun.DatosAuditoria;
 
 /**
  * Bitacora emocional de un estudiante: acumula sus registros diarios y
@@ -30,7 +31,7 @@ public class BitacoraEmocional {
     private final UUID id;
     private final UUID estudianteId;
     private final List<Emocion> registros;
-    private final DatosAuditoria auditoria;
+    private DatosAuditoria auditoria;
     private final Map<LocalDate, ResumenSemanal> resumenesSemanales;
 
     // Estado de trabajo compartido entre los pasos de la receta de calculo.
@@ -71,7 +72,7 @@ public class BitacoraEmocional {
     public void agregarRegistro(Emocion emocion) {
         Objects.requireNonNull(emocion, "La emocion a registrar no puede ser nula");
         registros.add(emocion);
-        auditoria.marcarModificacion();
+        this.auditoria = this.auditoria.actualizar();
     }
 
     /**

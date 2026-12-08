@@ -1,8 +1,8 @@
-package infrastructure.BC2_SeguimientoEmocional;
+package pe.edu.unsa.menteencasa.seguimiento.infrastructure;
 
-import BC2_SeguimientoEmocional.BitacoraEmocional;
-import BC2_SeguimientoEmocional.BitacoraEmocionalRepository;
-import BC2_SeguimientoEmocional.Emocion;
+import pe.edu.unsa.menteencasa.seguimiento.domain.BitacoraEmocional;
+import pe.edu.unsa.menteencasa.seguimiento.domain.BitacoraEmocionalRepository;
+import pe.edu.unsa.menteencasa.seguimiento.domain.Emocion;
 
 import java.time.LocalDate;
 import java.util.ArrayList;

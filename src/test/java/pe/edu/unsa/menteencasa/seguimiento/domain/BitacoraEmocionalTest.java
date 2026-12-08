@@ -1,4 +1,4 @@
-package BC2_SeguimientoEmocional;
+package pe.edu.unsa.menteencasa.seguimiento.domain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -50,8 +50,8 @@ class BitacoraEmocionalTest {
 
         // Assert
         assertEquals(1, bitacora.getRegistros().size());
-        assertFalse(bitacora.getAuditoria().getFechaActualizacion()
-                .isBefore(bitacora.getAuditoria().getFechaCreacion()));
+        assertFalse(bitacora.getAuditoria().getActualizadoEn()
+                .isBefore(bitacora.getAuditoria().getCreadoEn()));
     }
 
     @Test

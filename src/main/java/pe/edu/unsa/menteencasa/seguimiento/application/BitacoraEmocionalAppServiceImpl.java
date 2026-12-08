@@ -1,10 +1,10 @@
-package application.BC2_SeguimientoEmocional;
+package pe.edu.unsa.menteencasa.seguimiento.application;
 
-import BC2_SeguimientoEmocional.BitacoraEmocional;
-import BC2_SeguimientoEmocional.BitacoraEmocionalFactory;
-import BC2_SeguimientoEmocional.BitacoraEmocionalRepository;
-import BC2_SeguimientoEmocional.Emocion;
-import BC2_SeguimientoEmocional.ResumenSemanal;
+import pe.edu.unsa.menteencasa.seguimiento.domain.BitacoraEmocional;
+import pe.edu.unsa.menteencasa.seguimiento.domain.BitacoraEmocionalFactory;
+import pe.edu.unsa.menteencasa.seguimiento.domain.BitacoraEmocionalRepository;
+import pe.edu.unsa.menteencasa.seguimiento.domain.Emocion;
+import pe.edu.unsa.menteencasa.seguimiento.domain.ResumenSemanal;
 
 import java.time.LocalDate;
 import java.util.List;

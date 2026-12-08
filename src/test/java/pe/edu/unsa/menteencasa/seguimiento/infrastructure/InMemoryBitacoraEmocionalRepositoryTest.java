@@ -1,4 +1,4 @@
-package BC2_SeguimientoEmocional;
+package pe.edu.unsa.menteencasa.seguimiento.infrastructure;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -17,7 +17,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import infrastructure.BC2_SeguimientoEmocional.InMemoryBitacoraEmocionalRepository;
+import pe.edu.unsa.menteencasa.seguimiento.domain.BitacoraEmocional;
+import pe.edu.unsa.menteencasa.seguimiento.domain.BitacoraEmocionalRepository;
+import pe.edu.unsa.menteencasa.seguimiento.domain.Emocion;
+import pe.edu.unsa.menteencasa.seguimiento.domain.EscalaEmocional;
 
 /**
  * Issue #8 - Pruebas de Repositorio (SetUp / TearDown) del Modulo 2
