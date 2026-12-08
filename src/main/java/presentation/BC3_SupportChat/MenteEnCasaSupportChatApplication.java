@@ -4,7 +4,9 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication(scanBasePackages = {
-        "presentation.BC3_SupportChat"
+        "pe.edu.unsa.menteencasa",
+        "presentation.BC3_SupportChat",
+        "presentation.BC4_Recomendaciones"
 })
 public class MenteEnCasaSupportChatApplication {
 
