@@ -229,4 +229,15 @@ class InMemoryBitacoraEmocionalRepositoryTest {
         assertThrows(NullPointerException.class,
                 () -> repositorio.buscarPorRangoFecha(estudianteId, LUNES, null));
     }
+
+    @Test
+    @DisplayName("buscarPorRangoFecha: rechaza un rango donde desde es posterior a hasta")
+    void buscarPorRangoFecha_desdePosteriorAHasta_lanzaExcepcion() {
+        // Arrange
+        LocalDate desde = LUNES.plusDays(5);
+
+        // Act & Assert
+        assertThrows(IllegalArgumentException.class,
+                () -> repositorio.buscarPorRangoFecha(estudianteId, desde, LUNES));
+    }
 }

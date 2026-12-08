@@ -53,40 +53,58 @@ class AnalisisEmocionalServiceTest {
     }
 
     @Test
-    void detectarPatrones_tresRegistrosDelMismoTipo_registraCantidadDePatrones() {
+    void detectarPatrones_tresRegistrosDelMismoTipo_retornaYRegistraCantidadDePatrones() {
         // Arrange
         agregarEstres(3);
 
         // Act
-        servicio.detectarPatronesDeEstres(bitacora);
+        List<String> patrones = servicio.detectarPatronesDeEstres(bitacora);
 
         // Assert
+        assertEquals(List.of("estres"), patrones);
         assertEquals(
                 List.of("Se detectaron 1 patron(es) de estres sostenido"), mensajesRegistrados());
     }
 
     @Test
-    void detectarPatrones_dosRegistros_registraQueNoHayPatrones() {
+    void detectarPatrones_dosRegistros_retornaVacioYRegistraQueNoHayPatrones() {
         // Arrange
         agregarEstres(2);
 
         // Act
-        servicio.detectarPatronesDeEstres(bitacora);
+        List<String> patrones = servicio.detectarPatronesDeEstres(bitacora);
 
         // Assert
+        assertEquals(List.of(), patrones);
         assertEquals(
                 List.of("No se detectaron patrones de estres sostenido"), mensajesRegistrados());
     }
 
     @Test
-    void generarResumen_registraMensajeGenericoSinDatosEmocionales() {
+    void detectarPatrones_agrupaTiposNormalizadosSinSensibilidadAMayusculas() {
         // Arrange
-        agregarEstres(1);
+        bitacora.agregarRegistro(new Emocion(LUNES, "Estres", new EscalaEmocional(9), null));
+        bitacora.agregarRegistro(new Emocion(LUNES.plusDays(1), " estres ", new EscalaEmocional(8), null));
+        bitacora.agregarRegistro(new Emocion(LUNES.plusDays(2), "ESTRES", new EscalaEmocional(10), null));
 
         // Act
-        servicio.generarResumen(bitacora, LUNES);
+        List<String> patrones = servicio.detectarPatronesDeEstres(bitacora);
 
-        // Assert: el log no debe volcar el ResumenSemanal ni las emociones del estudiante
+        // Assert
+        assertEquals(List.of("estres"), patrones);
+    }
+
+    @Test
+    void generarResumen_retornaResumenYRegistraMensajeGenericoSinDatosEmocionales() {
+        // Arrange
+        agregarEstres(1);
+        bitacora.agregarRegistro(new Emocion(LUNES.plusDays(1), "calma", new EscalaEmocional(3), null));
+
+        // Act
+        ResumenSemanal resumen = servicio.generarResumen(bitacora, LUNES.plusDays(2));
+
+        // Assert: devuelve el resumen calculado y el log no vuelca datos emocionales
+        assertEquals(new ResumenSemanal(6.0, 1, LUNES), resumen);
         assertEquals(List.of("Resumen semanal generado"), mensajesRegistrados());
     }
 

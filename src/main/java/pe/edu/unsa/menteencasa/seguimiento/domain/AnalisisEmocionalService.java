@@ -1,8 +1,6 @@
 package pe.edu.unsa.menteencasa.seguimiento.domain;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.temporal.TemporalAdjusters;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,11 +13,10 @@ import org.slf4j.LoggerFactory;
  * Servicio de dominio que orquesta el analisis emocional de una bitacora.
  *
  * <p>Estilo de programacion aplicado: <b>Pipeline</b>. Cada paso del analisis
- * es una funcion pura ({@code Function<Entrada, Salida>}) sin estado
- * compartido entre pasos; las funciones se encadenan con {@code andThen}
- * formando una tuberia de transformaciones, y solo el ultimo eslabon
- * produce un efecto observable (registrar el resultado en el log, sin volcar
- * datos emocionales del estudiante).</p>
+ * es una funcion pura ({@code Function<Entrada, Salida>}) sin estado compartido;
+ * reutiliza la fuente unica de verdad de {@link BitacoraEmocional} para el
+ * calculo semanal y registra unicamente mensajes genericos en el log sin volcar
+ * datos emocionales del estudiante.</p>
  */
 public class AnalisisEmocionalService {
 
@@ -28,34 +25,36 @@ public class AnalisisEmocionalService {
     // Umbral de dias con el mismo tipo de emocion de estres para
     // considerar que existe un patron sostenido (no un evento aislado).
     private static final int MINIMO_DIAS_PATRON = 3;
-    private static final int OFFSET_ULTIMO_DIA_DE_SEMANA = 6;
 
     /**
-     * Genera el resumen semanal de una bitacora mediante una tuberia de
-     * funciones puras y publica el resultado del analisis.
+     * Genera y retorna el resumen semanal de una bitacora mediante una tuberia
+     * de funciones puras, registrando un evento generico sin datos sensibles.
      */
-    public void generarResumen(BitacoraEmocional bitacora, LocalDate semana) {
+    public ResumenSemanal generarResumen(BitacoraEmocional bitacora, LocalDate semana) {
         Objects.requireNonNull(bitacora, "La bitacora es obligatoria");
         Objects.requireNonNull(semana, "La semana es obligatoria");
 
+        LocalDate semanaInicio = BitacoraEmocional.inicioDeSemana(semana);
+
         Function<BitacoraEmocional, List<Emocion>> obtenerRegistrosDeLaSemana =
-            b -> filtrarPorSemana(b.getRegistros(), semana);
+            b -> b.obtenerRegistrosDeLaSemana(semanaInicio);
 
         Function<List<Emocion>, ResumenSemanal> construirResumen =
-            registros -> new ResumenSemanal(
-                calcularPromedio(registros),
-                contarDiasDePaz(registros),
-                inicioDeSemana(semana));
+            registros -> BitacoraEmocional.construirResumenSemanal(registros, semanaInicio);
 
-        obtenerRegistrosDeLaSemana.andThen(construirResumen).apply(bitacora);
+        ResumenSemanal resumen = obtenerRegistrosDeLaSemana
+            .andThen(construirResumen)
+            .apply(bitacora);
+
         registrarResumen();
+        return resumen;
     }
 
     /**
-     * Detecta patrones de estres sostenido mediante una tuberia de funciones
-     * puras que filtran, agrupan y evaluan los registros de la bitacora.
+     * Detecta y retorna los tipos de emocion con patrones de estres sostenido
+     * (al menos {@value #MINIMO_DIAS_PATRON} registros de estres del mismo tipo).
      */
-    public void detectarPatronesDeEstres(BitacoraEmocional bitacora) {
+    public List<String> detectarPatronesDeEstres(BitacoraEmocional bitacora) {
         Objects.requireNonNull(bitacora, "La bitacora es obligatoria");
 
         Function<BitacoraEmocional, List<Emocion>> obtenerRegistrosDeEstres =
@@ -68,6 +67,7 @@ public class AnalisisEmocionalService {
             conteos -> conteos.entrySet().stream()
                 .filter(entrada -> entrada.getValue() >= MINIMO_DIAS_PATRON)
                 .map(Map.Entry::getKey)
+                .sorted()
                 .toList();
 
         List<String> patrones = obtenerRegistrosDeEstres
@@ -76,14 +76,7 @@ public class AnalisisEmocionalService {
             .apply(bitacora);
 
         registrarPatrones(patrones);
-    }
-
-    private static List<Emocion> filtrarPorSemana(List<Emocion> registros, LocalDate semana) {
-        LocalDate inicio = inicioDeSemana(semana);
-        LocalDate fin = inicio.plusDays(OFFSET_ULTIMO_DIA_DE_SEMANA);
-        return registros.stream()
-            .filter(e -> !e.getFecha().isBefore(inicio) && !e.getFecha().isAfter(fin))
-            .toList();
+        return patrones;
     }
 
     private static List<Emocion> soloRegistrosDeEstres(List<Emocion> registros) {
@@ -98,23 +91,6 @@ public class AnalisisEmocionalService {
             conteos.merge(emocion.getTipo(), 1L, Long::sum);
         }
         return conteos;
-    }
-
-    private static double calcularPromedio(List<Emocion> registros) {
-        return registros.stream()
-            .mapToInt(Emocion::getValorEscala)
-            .average()
-            .orElse(0d);
-    }
-
-    private static int contarDiasDePaz(List<Emocion> registros) {
-        return (int) registros.stream()
-            .filter(e -> !e.indicaEstres())
-            .count();
-    }
-
-    private static LocalDate inicioDeSemana(LocalDate fecha) {
-        return fecha.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 
     // Privacidad: el log nunca incluye el ResumenSemanal ni los tipos de emocion

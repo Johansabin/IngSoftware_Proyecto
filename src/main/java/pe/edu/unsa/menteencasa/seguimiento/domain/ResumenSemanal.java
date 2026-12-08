@@ -6,9 +6,8 @@ import java.util.Objects;
 /**
  * Resultado agregado del analisis emocional de una semana especifica.
  *
- * <p>Estilo de programacion aplicado: <b>Things</b>. Es un valor inmutable
- * que se valida en construccion; no expone setters ni permite estados
- * invalidos una vez creado.</p>
+ * <p>Value Object inmutable: su igualdad se define por el conjunto completo
+ * de sus atributos ({@code promedioEstres}, {@code diasDePaz}, {@code semanaInicio}).</p>
  */
 public class ResumenSemanal {
 
@@ -47,16 +46,17 @@ public class ResumenSemanal {
         if (this == obj) {
             return true;
         }
-        if (!(obj instanceof ResumenSemanal)) {
+        if (!(obj instanceof ResumenSemanal that)) {
             return false;
         }
-        ResumenSemanal that = (ResumenSemanal) obj;
-        return semanaInicio.equals(that.semanaInicio);
+        return Double.compare(that.promedioEstres, promedioEstres) == 0
+            && diasDePaz == that.diasDePaz
+            && semanaInicio.equals(that.semanaInicio);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(semanaInicio);
+        return Objects.hash(promedioEstres, diasDePaz, semanaInicio);
     }
 
     @Override

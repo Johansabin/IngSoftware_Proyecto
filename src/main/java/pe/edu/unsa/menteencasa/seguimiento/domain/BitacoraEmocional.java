@@ -13,32 +13,19 @@ import java.util.UUID;
 import pe.edu.unsa.menteencasa.comun.DatosAuditoria;
 
 /**
- * Bitacora emocional de un estudiante: acumula sus registros diarios y
- * calcula resumenes semanales.
- *
- * <p>Estilo de programacion aplicado: <b>Cookbook</b>. Cada operacion se
- * expresa como una "receta": una secuencia de procedimientos privados que
- * leen y modifican el estado compartido de la instancia
- * ({@code registros}, {@code registrosSemanaEnCalculo},
- * {@code promedioEstresEnCalculo}, {@code diasDePazEnCalculo}), en vez de
- * pasar y devolver datos explicitamente entre funciones puras. Los pasos
- * no tienen sentido fuera del orden en que se invocan.</p>
+ * Aggregate Root de la bitacora emocional de un estudiante: acumula sus
+ * registros diarios y calcula resumenes semanales usando variables locales
+ * y funciones puras (sin campos temporales mutables).
  */
 public class BitacoraEmocional {
 
-    private static final int DIAS_EN_SEMANA = 7;
+    private static final int OFFSET_ULTIMO_DIA_DE_SEMANA = 6;
 
     private final UUID id;
     private final UUID estudianteId;
     private final List<Emocion> registros;
     private DatosAuditoria auditoria;
     private final Map<LocalDate, ResumenSemanal> resumenesSemanales;
-
-    // Estado de trabajo compartido entre los pasos de la receta de calculo.
-    private LocalDate semanaInicioEnCalculo;
-    private List<Emocion> registrosSemanaEnCalculo;
-    private double promedioEstresEnCalculo;
-    private int diasDePazEnCalculo;
 
     public BitacoraEmocional(UUID estudianteId) {
         this.id = UUID.randomUUID();
@@ -65,9 +52,7 @@ public class BitacoraEmocional {
     }
 
     /**
-     * Agrega un registro emocional a la bitacora.
-     *
-     * <p>Receta: validar -&gt; anadir al estado compartido -&gt; marcar auditoria.</p>
+     * Agrega un registro emocional a la bitacora y renueva la auditoria inmutable.
      */
     public void agregarRegistro(Emocion emocion) {
         Objects.requireNonNull(emocion, "La emocion a registrar no puede ser nula");
@@ -77,66 +62,56 @@ public class BitacoraEmocional {
 
     /**
      * Calcula y guarda el resumen semanal a partir de la semana indicada.
-     *
-     * <p>Receta: filtrar -&gt; calcular promedio -&gt; calcular dias de paz -&gt; guardar.
-     * Cada paso lee y escribe el estado compartido de la instancia.</p>
      */
     public void calcularResumenSemanal(LocalDate semana) {
         Objects.requireNonNull(semana, "La semana es obligatoria");
-        filtrarRegistrosDeLaSemana(semana);
-        calcularPromedioEstres();
-        calcularDiasDePaz();
-        guardarResumen();
-    }
-
-    private void filtrarRegistrosDeLaSemana(LocalDate semana) {
-        semanaInicioEnCalculo = inicioDeSemana(semana);
-        LocalDate fin = semanaInicioEnCalculo.plusDays(DIAS_EN_SEMANA - 1L);
-        registrosSemanaEnCalculo = new ArrayList<>();
-        for (Emocion emocion : registros) {
-            LocalDate fecha = emocion.getFecha();
-            if (!fecha.isBefore(semanaInicioEnCalculo) && !fecha.isAfter(fin)) {
-                registrosSemanaEnCalculo.add(emocion);
-            }
-        }
-    }
-
-    private void calcularPromedioEstres() {
-        if (registrosSemanaEnCalculo.isEmpty()) {
-            promedioEstresEnCalculo = 0d;
-            return;
-        }
-        int suma = 0;
-        for (Emocion emocion : registrosSemanaEnCalculo) {
-            suma += emocion.getValorEscala();
-        }
-        promedioEstresEnCalculo = (double) suma / registrosSemanaEnCalculo.size();
-    }
-
-    private void calcularDiasDePaz() {
-        int dias = 0;
-        for (Emocion emocion : registrosSemanaEnCalculo) {
-            if (!emocion.indicaEstres()) {
-                dias++;
-            }
-        }
-        diasDePazEnCalculo = dias;
-    }
-
-    private void guardarResumen() {
-        ResumenSemanal resumen = new ResumenSemanal(
-            promedioEstresEnCalculo, diasDePazEnCalculo, semanaInicioEnCalculo);
-        resumenesSemanales.put(semanaInicioEnCalculo, resumen);
+        LocalDate semanaInicio = inicioDeSemana(semana);
+        List<Emocion> registrosSemana = obtenerRegistrosDeLaSemana(semanaInicio);
+        ResumenSemanal resumen = construirResumenSemanal(registrosSemana, semanaInicio);
+        resumenesSemanales.put(semanaInicio, resumen);
     }
 
     /**
      * Devuelve el resumen semanal previamente calculado para la semana indicada, si existe.
      */
     public ResumenSemanal obtenerResumen(LocalDate semana) {
+        Objects.requireNonNull(semana, "La semana es obligatoria");
         return resumenesSemanales.get(inicioDeSemana(semana));
     }
 
-    private static LocalDate inicioDeSemana(LocalDate fecha) {
+    /**
+     * Filtra los registros de esta bitacora correspondientes a la semana que
+     * contiene la fecha indicada (lunes a domingo, inclusive).
+     */
+    public List<Emocion> obtenerRegistrosDeLaSemana(LocalDate semana) {
+        Objects.requireNonNull(semana, "La semana es obligatoria");
+        LocalDate inicio = inicioDeSemana(semana);
+        LocalDate fin = inicio.plusDays(OFFSET_ULTIMO_DIA_DE_SEMANA);
+        return registros.stream()
+            .filter(emocion -> !emocion.getFecha().isBefore(inicio) && !emocion.getFecha().isAfter(fin))
+            .toList();
+    }
+
+    /**
+     * Fuente unica de verdad para normalizar cualquier fecha al lunes de su semana.
+     */
+    public static LocalDate inicioDeSemana(LocalDate fecha) {
+        Objects.requireNonNull(fecha, "La fecha es obligatoria");
         return fecha.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    }
+
+    /**
+     * Funcion pura compartida dentro del dominio para construir un {@link ResumenSemanal}
+     * a partir de los registros de una semana.
+     */
+    static ResumenSemanal construirResumenSemanal(List<Emocion> registrosSemana, LocalDate semanaInicio) {
+        double promedio = registrosSemana.stream()
+            .mapToInt(Emocion::getValorEscala)
+            .average()
+            .orElse(0d);
+        int diasDePaz = (int) registrosSemana.stream()
+            .filter(emocion -> !emocion.indicaEstres())
+            .count();
+        return new ResumenSemanal(promedio, diasDePaz, semanaInicio);
     }
 }

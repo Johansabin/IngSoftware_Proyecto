@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import pe.edu.unsa.menteencasa.seguimiento.domain.AnalisisEmocionalService;
 import pe.edu.unsa.menteencasa.seguimiento.domain.BitacoraEmocional;
 import pe.edu.unsa.menteencasa.seguimiento.domain.BitacoraEmocionalRepository;
 import pe.edu.unsa.menteencasa.seguimiento.domain.Emocion;
@@ -215,5 +216,107 @@ class BitacoraEmocionalAppServiceImplTest {
         // Act & Assert
         assertThrows(NullPointerException.class, () -> servicio.obtenerHistorial(null));
         verifyNoInteractions(repositorioMock);
+    }
+
+    // ----------------------------------------- registrarEmocion (con Request)
+
+    @Test
+    @DisplayName("constructor: rechaza un servicio de analisis nulo")
+    void constructor_analisisServiceNulo_lanzaExcepcion() {
+        // Arrange & Act & Assert
+        assertThrows(NullPointerException.class,
+                () -> new BitacoraEmocionalAppServiceImpl(repositorioMock, null));
+    }
+
+    @Test
+    @DisplayName("registrarEmocion(request): construye la emocion y la guarda en la bitacora")
+    void registrarEmocionRequest_valido_creaYGuarda() {
+        // Arrange
+        RegistrarEmocionRequest request = new RegistrarEmocionRequest(
+                estudianteId, LUNES, " Estres ", 8, "Examen final");
+        when(repositorioMock.buscarPorEstudiante(estudianteId)).thenReturn(Optional.empty());
+
+        // Act
+        servicio.registrarEmocion(request);
+
+        // Assert
+        ArgumentCaptor<BitacoraEmocional> captor = ArgumentCaptor.forClass(BitacoraEmocional.class);
+        verify(repositorioMock).guardar(captor.capture());
+        Emocion registrada = captor.getValue().getRegistros().get(0);
+        assertEquals("estres", registrada.getTipo());
+        assertEquals(8, registrada.getValorEscala());
+        assertEquals("Examen final", registrada.getDescripcion());
+    }
+
+    @Test
+    @DisplayName("registrarEmocion(request): rechaza solicitud nula")
+    void registrarEmocionRequest_nulo_lanzaExcepcion() {
+        // Arrange & Act & Assert
+        assertThrows(NullPointerException.class,
+                () -> servicio.registrarEmocion((RegistrarEmocionRequest) null));
+        verifyNoInteractions(repositorioMock);
+    }
+
+    // ----------------------------------------------- obtenerHistorialPorRango
+
+    @Test
+    @DisplayName("obtenerHistorialPorRango: delega al repositorio cuando el rango es valido")
+    void obtenerHistorialPorRango_valido_devuelveRegistros() {
+        // Arrange
+        LocalDate hasta = LUNES.plusDays(6);
+        List<Emocion> esperados = List.of(emocion(LUNES, "calma", 2));
+        when(repositorioMock.buscarPorRangoFecha(estudianteId, LUNES, hasta)).thenReturn(esperados);
+
+        // Act
+        List<Emocion> resultado = servicio.obtenerHistorialPorRango(estudianteId, LUNES, hasta);
+
+        // Assert
+        assertEquals(esperados, resultado);
+        verify(repositorioMock).buscarPorRangoFecha(estudianteId, LUNES, hasta);
+    }
+
+    @Test
+    @DisplayName("obtenerHistorialPorRango: rechaza rango invertido sin consultar repositorio")
+    void obtenerHistorialPorRango_desdePosteriorAHasta_lanzaExcepcion() {
+        // Arrange
+        LocalDate desde = LUNES.plusDays(3);
+
+        // Act & Assert
+        assertThrows(IllegalArgumentException.class,
+                () -> servicio.obtenerHistorialPorRango(estudianteId, desde, LUNES));
+        verifyNoInteractions(repositorioMock);
+    }
+
+    // ----------------------------------------------- detectarPatronesDeEstres
+
+    @Test
+    @DisplayName("detectarPatronesDeEstres: devuelve patrones detectados por AnalisisEmocionalService")
+    void detectarPatronesDeEstres_conPatron_devuelveListaDePatrones() {
+        // Arrange
+        BitacoraEmocional bitacora = new BitacoraEmocional(estudianteId);
+        bitacora.agregarRegistro(emocion(LUNES, "estres", 9));
+        bitacora.agregarRegistro(emocion(LUNES.plusDays(1), "estres", 8));
+        bitacora.agregarRegistro(emocion(LUNES.plusDays(2), "estres", 10));
+        when(repositorioMock.buscarPorEstudiante(estudianteId)).thenReturn(Optional.of(bitacora));
+
+        BitacoraEmocionalAppServiceImpl servicioConAnalisis =
+                new BitacoraEmocionalAppServiceImpl(repositorioMock, new AnalisisEmocionalService());
+
+        // Act
+        List<String> patrones = servicioConAnalisis.detectarPatronesDeEstres(estudianteId);
+
+        // Assert
+        assertEquals(List.of("estres"), patrones);
+    }
+
+    @Test
+    @DisplayName("detectarPatronesDeEstres: lanza BitacoraNotFoundException si no existe bitacora")
+    void detectarPatronesDeEstres_sinBitacora_lanzaNotFound() {
+        // Arrange
+        when(repositorioMock.buscarPorEstudiante(estudianteId)).thenReturn(Optional.empty());
+
+        // Act & Assert
+        assertThrows(BitacoraNotFoundException.class,
+                () -> servicio.detectarPatronesDeEstres(estudianteId));
     }
 }

@@ -5,10 +5,8 @@ import java.util.Objects;
 /**
  * Representa la intensidad de una emocion registrada por un estudiante.
  *
- * <p>Estilo de programacion aplicado: <b>Things</b>. La categoria se deriva
- * internamente a partir del valor y nunca se expone como un dato mutable
- * independiente; toda interaccion con el objeto ocurre a traves de sus
- * metodos publicos (el dato nunca se accede ni se decide "desde afuera").</p>
+ * <p>Value Object inmutable: la categoria se deriva internamente a partir del
+ * valor y se modela mediante el enum tipado {@link CategoriaEmocional}.</p>
  */
 public class EscalaEmocional {
 
@@ -17,12 +15,8 @@ public class EscalaEmocional {
     private static final int LIMITE_BAJO = 3;
     private static final int LIMITE_MEDIO = 7;
 
-    private static final String CATEGORIA_BAJO = "BAJO";
-    private static final String CATEGORIA_MEDIO = "MEDIO";
-    private static final String CATEGORIA_ALTO = "ALTO";
-
     private final int valor;
-    private final String categoria;
+    private final CategoriaEmocional categoria;
 
     /**
      * Crea una escala emocional calculando automaticamente su categoria.
@@ -36,10 +30,6 @@ public class EscalaEmocional {
         this.categoria = categorizar(valor);
     }
 
-    /**
-     * Regla de validez del valor. Cambia solo si cambia el rango permitido
-     * de la escala (independiente de como se categoriza ese valor).
-     */
     private static void validarRango(int valor) {
         if (valor < VALOR_MINIMO || valor > VALOR_MAXIMO) {
             throw new IllegalArgumentException(
@@ -48,33 +38,39 @@ public class EscalaEmocional {
         }
     }
 
-    /**
-     * Regla de categorizacion. Cambia solo si cambian los umbrales o el
-     * numero de categorias, independientemente de la regla de validez.
-     */
-    private static String categorizar(int valor) {
+    private static CategoriaEmocional categorizar(int valor) {
         if (valor <= LIMITE_BAJO) {
-            return CATEGORIA_BAJO;
+            return CategoriaEmocional.BAJO;
         }
         if (valor <= LIMITE_MEDIO) {
-            return CATEGORIA_MEDIO;
+            return CategoriaEmocional.MEDIO;
         }
-        return CATEGORIA_ALTO;
+        return CategoriaEmocional.ALTO;
     }
 
     public int getValor() {
         return valor;
     }
 
-    public String getCategoria() {
+    /**
+     * Devuelve la categoria tipada de la escala emocional.
+     */
+    public CategoriaEmocional getCategoriaEmocional() {
         return categoria;
+    }
+
+    /**
+     * Devuelve el nombre de la categoria ("BAJO", "MEDIO", "ALTO") por compatibilidad.
+     */
+    public String getCategoria() {
+        return categoria.name();
     }
 
     /**
      * Indica si esta escala corresponde a un nivel de estres alto.
      */
     public boolean esAlta() {
-        return CATEGORIA_ALTO.equals(categoria);
+        return categoria == CategoriaEmocional.ALTO;
     }
 
     @Override
@@ -82,10 +78,9 @@ public class EscalaEmocional {
         if (this == obj) {
             return true;
         }
-        if (!(obj instanceof EscalaEmocional)) {
+        if (!(obj instanceof EscalaEmocional that)) {
             return false;
         }
-        EscalaEmocional that = (EscalaEmocional) obj;
         return valor == that.valor;
     }
 
@@ -96,6 +91,6 @@ public class EscalaEmocional {
 
     @Override
     public String toString() {
-        return "EscalaEmocional{valor=" + valor + ", categoria='" + categoria + "'}";
+        return "EscalaEmocional{valor=" + valor + ", categoria=" + categoria + "}";
     }
 }

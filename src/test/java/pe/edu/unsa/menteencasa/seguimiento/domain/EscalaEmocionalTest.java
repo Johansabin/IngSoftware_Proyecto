@@ -53,4 +53,12 @@ class EscalaEmocionalTest {
         assertEquals(a, b);
         assertEquals(a.hashCode(), b.hashCode());
     }
+
+    @Test
+    void categoriaEmocionalTipadaCoincideConLimites() {
+        // Arrange & Act & Assert
+        assertEquals(CategoriaEmocional.BAJO, new EscalaEmocional(3).getCategoriaEmocional());
+        assertEquals(CategoriaEmocional.MEDIO, new EscalaEmocional(7).getCategoriaEmocional());
+        assertEquals(CategoriaEmocional.ALTO, new EscalaEmocional(8).getCategoriaEmocional());
+    }
 }

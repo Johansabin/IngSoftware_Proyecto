@@ -71,4 +71,13 @@ class EmocionTest {
         // Assert
         assertEquals(6, valor);
     }
+
+    @Test
+    void tipoSeNormalizaConTrimYMinusculas() {
+        // Arrange & Act
+        Emocion emocion = new Emocion(FECHA, "  EsTrEs  ", new EscalaEmocional(8), "desc");
+
+        // Assert
+        assertEquals("estres", emocion.getTipo());
+    }
 }

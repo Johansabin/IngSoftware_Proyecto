@@ -19,6 +19,11 @@ public interface BitacoraEmocionalAppService {
     void registrarEmocion(UUID estudianteId, Emocion emocion);
 
     /**
+     * Registra una emocion a partir de un DTO de comando de aplicacion.
+     */
+    void registrarEmocion(RegistrarEmocionRequest request);
+
+    /**
      * Calcula y devuelve el resumen de la semana que contiene la fecha indicada.
      *
      * @throws BitacoraNotFoundException si el estudiante no tiene bitacora
@@ -29,4 +34,16 @@ public interface BitacoraEmocionalAppService {
      * Devuelve todos los registros emocionales del estudiante (vacio si no tiene bitacora).
      */
     List<Emocion> obtenerHistorial(UUID estudianteId);
+
+    /**
+     * Devuelve los registros emocionales del estudiante dentro del rango de fechas (inclusive).
+     */
+    List<Emocion> obtenerHistorialPorRango(UUID estudianteId, LocalDate desde, LocalDate hasta);
+
+    /**
+     * Detecta y devuelve los tipos de emocion con patrones de estres sostenido.
+     *
+     * @throws BitacoraNotFoundException si el estudiante no tiene bitacora
+     */
+    List<String> detectarPatronesDeEstres(UUID estudianteId);
 }

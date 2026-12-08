@@ -5,33 +5,21 @@ import pe.edu.unsa.menteencasa.seguimiento.domain.BitacoraEmocionalRepository;
 import pe.edu.unsa.menteencasa.seguimiento.domain.Emocion;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 /**
- * Implementacion en memoria del repositorio de bitacoras emocionales.
- *
- * <p>Estilo de programacion aplicado: <b>Persistent-Tables</b>. Los datos se
- * modelan como una "tabla" ({@code tablaBitacoras}: estudianteId -&gt; bitacora),
- * similar a un esquema relacional donde el resto de datos (registros) cuelgan
- * de la fila principal. Las consultas no se resuelven iterando manualmente
- * con indices, sino de forma declarativa con la Stream API, que actua como
- * el motor de consultas del estilo.</p>
- *
- * <p>Nota: esta clase no formaba parte de los archivos originales; se agrega
- * en el mismo paquete (sin carpetas nuevas) porque la interfaz
- * {@code BitacoraEmocionalRepository} necesita una implementacion concreta
- * para poder demostrar el estilo Persistent-Tables.</p>
+ * Implementacion en memoria y segura ante concurrencia del repositorio
+ * de bitacoras emocionales.
  */
 public class InMemoryBitacoraEmocionalRepository implements BitacoraEmocionalRepository {
 
     // "Tabla" bitacoras: estudianteId -> bitacora
-    private final Map<UUID, BitacoraEmocional> tablaBitacoras = new HashMap<>();
+    private final ConcurrentMap<UUID, BitacoraEmocional> tablaBitacoras = new ConcurrentHashMap<>();
 
     @Override
     public void guardar(BitacoraEmocional bitacora) {
@@ -50,10 +38,14 @@ public class InMemoryBitacoraEmocionalRepository implements BitacoraEmocionalRep
         Objects.requireNonNull(estudianteId, "El id del estudiante es obligatorio");
         Objects.requireNonNull(desde, "La fecha 'desde' es obligatoria");
         Objects.requireNonNull(hasta, "La fecha 'hasta' es obligatoria");
+        if (desde.isAfter(hasta)) {
+            throw new IllegalArgumentException(
+                "La fecha 'desde' (" + desde + ") no puede ser posterior a 'hasta' (" + hasta + ")");
+        }
 
         return buscarPorEstudiante(estudianteId)
             .map(BitacoraEmocional::getRegistros)
-            .orElseGet(ArrayList::new)
+            .orElseGet(List::of)
             .stream()
             .filter(emocion -> dentroDeRango(emocion, desde, hasta))
             .toList();
