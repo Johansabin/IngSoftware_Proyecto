@@ -1,0 +1,13 @@
+# Use this workspace to collaborate
+workspace:
+  id: 8bb7713d-0902-4d3e-8ddd-34e55eaf2d97
+
+localResources:
+  collections:
+    - ../tests-automatizados/MenteEnCasa - BC1 Autenticacion API Tests
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
+cloudResources:
+  collections:
+    ../tests-automatizados/MenteEnCasa - BC1 Autenticacion API Tests: bc1-autenticacion-collection-id
