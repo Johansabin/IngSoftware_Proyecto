@@ -27,34 +27,34 @@ public class InMemoryRecomendacionRepository implements RecomendacionRepository 
     private final Map<UUID, Recomendacion> tabla = new LinkedHashMap<>();
 
     @Override
-    public void guardar(Recomendacion recomendacion) {
+    public synchronized void guardar(Recomendacion recomendacion) {
         // INSERT OR UPDATE tabla WHERE id = ?
         Objects.requireNonNull(recomendacion, "La recomendacion a guardar es obligatoria");
         tabla.put(recomendacion.getId(), recomendacion);
     }
 
     @Override
-    public void eliminar(UUID id) {
+    public synchronized void eliminar(UUID id) {
         // DELETE FROM tabla WHERE id = ?
         Objects.requireNonNull(id, "El id a eliminar es obligatorio");
         tabla.remove(id);
     }
 
     @Override
-    public List<Recomendacion> listarTodas() {
+    public synchronized List<Recomendacion> listarTodas() {
         // SELECT * FROM tabla
         return new ArrayList<>(tabla.values());
     }
 
     @Override
-    public List<Recomendacion> buscarPorTipo(String tipo) {
+    public synchronized List<Recomendacion> buscarPorTipo(String tipo) {
         // SELECT * FROM tabla WHERE tipo = ?
         return tabla.values().stream()
                 .filter(fila -> fila.esDelTipo(tipo))
                 .toList();
     }
     @Override
-    public Optional<Recomendacion> buscarPorId(UUID id) {
+    public synchronized Optional<Recomendacion> buscarPorId(UUID id) {
         // SELECT * FROM tabla WHERE id = ?
         Objects.requireNonNull(id, "El id a buscar es obligatorio");
         return Optional.ofNullable(tabla.get(id));
