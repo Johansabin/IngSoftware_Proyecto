@@ -8,10 +8,6 @@ package pe.edu.unsa.menteencasa.recomendaciones.domain;
  * dependan directamente del constructor del agregado.</p>
  */
 public final class RecomendacionFactory {
-
-    private static final String TIPO_ACTIVIDAD = "ACTIVIDAD";
-    private static final String TIPO_CONSEJO = "CONSEJO";
-
     private RecomendacionFactory() {
         // Clase de utilidades: no debe instanciarse.
     }
@@ -36,7 +32,7 @@ public final class RecomendacionFactory {
      * @return la actividad creada
      */
     public static Recomendacion crearActividad(String titulo, String contenido) {
-        return new Recomendacion(titulo, contenido, TIPO_ACTIVIDAD);
+        return new Recomendacion(titulo, contenido, TiposRecomendacion.ACTIVIDAD);
     }
 
     /**
@@ -47,6 +43,6 @@ public final class RecomendacionFactory {
      * @return el consejo creado
      */
     public static Recomendacion crearConsejo(String titulo, String contenido) {
-        return new Recomendacion(titulo, contenido, TIPO_CONSEJO);
+        return new Recomendacion(titulo, contenido, TiposRecomendacion.CONSEJO);
     }
 }

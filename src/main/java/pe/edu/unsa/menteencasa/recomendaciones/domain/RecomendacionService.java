@@ -14,9 +14,6 @@ import java.util.Objects;
  * una tuberia de Unix.</p>
  */
 public class RecomendacionService {
-
-    private static final String TIPO_ACTIVIDAD = "ACTIVIDAD";
-
     private final RecomendacionRepository repositorio;
 
     public RecomendacionService(RecomendacionRepository repositorio) {
@@ -44,7 +41,7 @@ public class RecomendacionService {
      * @return actividades sugeridas listas para mostrarse al estudiante
      */
     public List<Recomendacion> actividadesSugeridas() {
-        return repositorio.buscarPorTipo(TIPO_ACTIVIDAD).stream()
+        return repositorio.buscarPorTipo(TiposRecomendacion.ACTIVIDAD).stream()
                 .sorted(Comparator.comparing(Recomendacion::getTitulo, String.CASE_INSENSITIVE_ORDER))
                 .toList();
     }
