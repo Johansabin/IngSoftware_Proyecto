@@ -10,7 +10,7 @@ public class Recomendacion {
     private String titulo;
     private String contenido;
     private final String tipo;
-    private final DatosAuditoria auditoria;
+    private DatosAuditoria auditoria;
 
     public Recomendacion(String titulo, String contenido, String tipo) {
         validarTexto(titulo, "El titulo de la recomendacion no puede estar vacio");
@@ -38,6 +38,7 @@ public class Recomendacion {
 
         this.titulo = nuevoTitulo;
         this.contenido = nuevoContenido;
+        this.auditoria = this.auditoria.actualizar();
     }
 
     public UUID getId() {

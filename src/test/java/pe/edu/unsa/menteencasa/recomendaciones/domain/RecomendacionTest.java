@@ -4,6 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
+import pe.edu.unsa.menteencasa.comun.DatosAuditoria;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -51,5 +55,35 @@ class RecomendacionTest {
 
         assertThrows(RecomendacionInvalidaException.class,
                 () -> recomendacion.actualizarContenido("   ", "Texto"));
+    }
+
+    @Test
+    @DisplayName("actualizarContenido renueva la auditoria y conserva la fecha de creacion")
+    void actualizaLaAuditoria() {
+        // Arrange
+        Recomendacion recomendacion = new Recomendacion("Viejo", "Texto viejo", "CONSEJO");
+        DatosAuditoria antes = recomendacion.getAuditoria();
+
+        // Act
+        recomendacion.actualizarContenido("Nuevo", "Texto nuevo");
+
+        // Assert
+        DatosAuditoria despues = recomendacion.getAuditoria();
+        assertNotSame(antes, despues);
+        assertEquals(antes.getCreadoEn(), despues.getCreadoEn());
+        assertFalse(despues.getActualizadoEn().isBefore(antes.getActualizadoEn()));
+    }
+
+    @Test
+    @DisplayName("actualizarContenido con datos invalidos no toca la auditoria")
+    void actualizacionInvalidaNoTocaLaAuditoria() {
+        // Arrange
+        Recomendacion recomendacion = new Recomendacion("Titulo", "Contenido", "CONSEJO");
+        DatosAuditoria antes = recomendacion.getAuditoria();
+
+        // Act & Assert
+        assertThrows(RecomendacionInvalidaException.class,
+            () -> recomendacion.actualizarContenido("   ", "Texto"));
+        assertSame(antes, recomendacion.getAuditoria());
     }
 }
