@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.Optional;
 
 /**
  * Implementacion en memoria del repositorio de recomendaciones, equivalente a
@@ -51,5 +52,11 @@ public class InMemoryRecomendacionRepository implements RecomendacionRepository 
         return tabla.values().stream()
                 .filter(fila -> fila.esDelTipo(tipo))
                 .toList();
+    }
+    @Override
+    public Optional<Recomendacion> buscarPorId(UUID id) {
+        // SELECT * FROM tabla WHERE id = ?
+        Objects.requireNonNull(id, "El id a buscar es obligatorio");
+        return Optional.ofNullable(tabla.get(id));
     }
 }

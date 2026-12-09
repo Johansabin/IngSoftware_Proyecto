@@ -40,9 +40,7 @@ public class RecomendacionAppServiceImpl implements RecomendacionAppService {
     public Recomendacion obtenerRecomendacion(UUID id) {
         Objects.requireNonNull(id, "El id de la recomendacion es obligatorio");
 
-        return recomendacionRepository.listarTodas().stream()
-                .filter(recomendacion -> recomendacion.getId().equals(id))
-                .findFirst()
+        return recomendacionRepository.buscarPorId(id)
                 .orElseThrow(() -> new RecomendacionNotFoundException(id));
     }
 
