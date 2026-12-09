@@ -28,6 +28,9 @@ public class PoliticaPrivacidadController {
     @PostMapping("/consentimientos")
     @ResponseStatus(HttpStatus.CREATED)
     public void registrarConsentimiento(@RequestBody ConsentimientoHttpRequest request) {
+        if (request.getEstudianteId() == null) {
+            throw new IllegalArgumentException("El id del estudiante es obligatorio");
+        }
         appService.registrarConsentimiento(
                 request.getEstudianteId(),
                 new Consentimiento(request.getEstudianteId(), request.isAceptado()));
