@@ -37,7 +37,10 @@ public class PoliticaPrivacidad {
     public boolean estaAceptadaPor(UUID estudianteId) {
         Objects.requireNonNull(estudianteId, "El id del estudiante es obligatorio");
         return consentimientos.stream()
-                .anyMatch(c -> c.getEstudianteId().equals(estudianteId) && c.isAceptado());
+            .filter(c -> c.getEstudianteId().equals(estudianteId))
+            .reduce((anterior, ultimo) -> ultimo)
+            .map(Consentimiento::isAceptado)
+            .orElse(false);
     }
 
     public UUID getId() { return id; }

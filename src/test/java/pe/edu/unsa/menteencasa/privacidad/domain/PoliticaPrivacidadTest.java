@@ -199,6 +199,31 @@ class PoliticaPrivacidadTest {
     }
 
     @Test
+    @DisplayName("estaAceptadaPor: false si acepto primero y revoco despues")
+    void estaAceptadaPor_aceptacionYLuegoRechazo_devuelveFalse() {
+        // Arrange
+        politica.agregarConsentimiento(new Consentimiento(estudianteId, true));
+        politica.agregarConsentimiento(new Consentimiento(estudianteId, false));
+
+        // Act
+        boolean aceptada = politica.estaAceptadaPor(estudianteId);
+
+        // Assert
+        assertFalse(aceptada);
+    }
+
+    @Test
+    @DisplayName("estaAceptadaPor: el rechazo de otro estudiante no afecta al que acepto")
+    void estaAceptadaPor_rechazoDeOtroEstudiante_noAfecta() {
+        // Arrange
+        politica.agregarConsentimiento(new Consentimiento(estudianteId, true));
+        politica.agregarConsentimiento(new Consentimiento(UUID.randomUUID(), false));
+
+        // Act & Assert
+        assertTrue(politica.estaAceptadaPor(estudianteId));
+    }
+
+    @Test
     @DisplayName("estaAceptadaPor: rechaza un id nulo")
     void estaAceptadaPor_idNulo_lanzaExcepcion() {
         // Arrange (en setUp)
