@@ -1,5 +1,6 @@
 package pe.edu.unsa.menteencasa.privacidad.domain;
 
+import pe.edu.unsa.menteencasa.comun.DatosAuditoria;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -12,7 +13,7 @@ public class PoliticaPrivacidad {
     private final String version;
     private final String contenido;
     private final List<Consentimiento> consentimientos;
-    private final DatosAuditoria auditoria;
+    private DatosAuditoria auditoria;
 
     public PoliticaPrivacidad(String version, String contenido) {
         this.id = UUID.randomUUID();
@@ -31,7 +32,7 @@ public class PoliticaPrivacidad {
 
     public void agregarConsentimiento(Consentimiento consentimiento) {
         consentimientos.add(Objects.requireNonNull(consentimiento, "El consentimiento es obligatorio"));
-        auditoria.registrarActualizacion();
+        auditoria = auditoria.actualizar();
     }
 
     public boolean estaAceptadaPor(UUID estudianteId) {

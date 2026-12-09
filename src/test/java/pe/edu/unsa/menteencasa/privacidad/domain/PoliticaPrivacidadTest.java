@@ -5,8 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+
+import pe.edu.unsa.menteencasa.comun.DatosAuditoria;
 
 import java.util.UUID;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -124,13 +129,16 @@ class PoliticaPrivacidadTest {
     void agregarConsentimiento_registraAuditoria() {
         // Arrange
         Consentimiento consentimiento = new Consentimiento(estudianteId, true);
-
+        DatosAuditoria antes = politica.getAuditoria();
+        
         // Act
         politica.agregarConsentimiento(consentimiento);
 
         // Assert
-        DatosAuditoria auditoria = politica.getAuditoria();
-        assertFalse(auditoria.getFechaActualizacion().isBefore(auditoria.getFechaCreacion()));
+        DatosAuditoria despues = politica.getAuditoria();
+        assertNotSame(antes, despues);
+        assertEquals(antes.getCreadoEn(), despues.getCreadoEn());
+        assertFalse(despues.getActualizadoEn().isBefore(despues.getCreadoEn()));
     }
 
     @Test
