@@ -19,9 +19,9 @@ public interface BitacoraEmocionalAppService {
     void registrarEmocion(UUID estudianteId, Emocion emocion);
 
     /**
-     * Registra una emocion a partir de un DTO de comando de aplicacion.
+     * Registra una emocion a partir de un DTO de comando de aplicacion y devuelve la emocion creada.
      */
-    void registrarEmocion(RegistrarEmocionRequest request);
+    Emocion registrarEmocion(RegistrarEmocionRequest request);
 
     /**
      * Calcula y devuelve el resumen de la semana que contiene la fecha indicada.

@@ -5,6 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -12,6 +17,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import pe.edu.unsa.menteencasa.seguimiento.application.BitacoraEmocionalAppService;
 import pe.edu.unsa.menteencasa.seguimiento.application.BitacoraNotFoundException;
 import pe.edu.unsa.menteencasa.seguimiento.domain.AnalisisEmocionalService;
@@ -21,8 +29,10 @@ class BitacoraEmocionalControllerTest {
 
     // 2026-11-02 es lunes
     private static final LocalDate LUNES = LocalDate.of(2026, 11, 2);
+    private static final String BASE_URL = "/api/v1/seguimiento";
 
     private BitacoraEmocionalController controller;
+    private MockMvc mockMvc;
     private UUID estudianteId;
 
     @BeforeEach
@@ -32,6 +42,7 @@ class BitacoraEmocionalControllerTest {
         AnalisisEmocionalService analisisService = config.analisisEmocionalService();
         BitacoraEmocionalAppService appService = config.bitacoraEmocionalAppService(repository, analisisService);
         controller = new BitacoraEmocionalController(appService);
+        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
         estudianteId = UUID.randomUUID();
     }
 
@@ -59,20 +70,22 @@ class BitacoraEmocionalControllerTest {
         RegistrarEmocionHttpRequest calma = crearRequest(LUNES.plusDays(1), "Calma", 2, "Descanso");
 
         // Act
-        controller.registrarEmocion(estudianteId, estres);
+        EmocionResponse creada = controller.registrarEmocion(estudianteId, estres);
         controller.registrarEmocion(estudianteId, calma);
         List<EmocionResponse> historial = controller.obtenerHistorial(estudianteId, null, null);
 
         // Assert
+        assertNotNull(creada.id());
+        assertEquals("estres", creada.tipo());
+        assertEquals("ALTO", creada.categoria());
+        assertTrue(creada.indicaEstres());
+
         assertEquals(2, historial.size());
         EmocionResponse primera = historial.get(0);
-        assertNotNull(primera.id());
+        assertEquals(creada.id(), primera.id());
         assertEquals(LUNES, primera.fecha());
-        assertEquals("estres", primera.tipo());
         assertEquals(8, primera.valorEscala());
-        assertEquals("ALTO", primera.categoria());
         assertEquals("Parciales", primera.descripcion());
-        assertTrue(primera.indicaEstres());
 
         EmocionResponse segunda = historial.get(1);
         assertEquals("calma", segunda.tipo());
@@ -148,5 +161,79 @@ class BitacoraEmocionalControllerTest {
                 () -> controller.obtenerResumenSemanal(estudianteId, LUNES));
         assertThrows(BitacoraNotFoundException.class,
                 () -> controller.detectarPatronesDeEstres(estudianteId));
+    }
+
+    @Test
+    @DisplayName("HTTP /api/v1/seguimiento: registra emocion y consulta resumen semanal en JSON")
+    void httpEndpointsV1_registroYResumenSemanalJson() throws Exception {
+        String payloadEstres = """
+                {
+                  "fecha": "2026-11-02",
+                  "tipo": "Estres",
+                  "valorEscala": 8,
+                  "descripcion": "Carga academica"
+                }
+                """;
+        String payloadCalma = """
+                {
+                  "fecha": "2026-11-03",
+                  "tipo": "Calma",
+                  "valorEscala": 2,
+                  "descripcion": "Descanso"
+                }
+                """;
+
+        mockMvc.perform(post(BASE_URL + "/{estudianteId}/emociones", estudianteId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payloadEstres))
+                .andExpect(status().isCreated())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.id").isNotEmpty())
+                .andExpect(jsonPath("$.tipo").value("estres"))
+                .andExpect(jsonPath("$.valorEscala").value(8))
+                .andExpect(jsonPath("$.categoria").value("ALTO"))
+                .andExpect(jsonPath("$.indicaEstres").value(true));
+
+        mockMvc.perform(post(BASE_URL + "/{estudianteId}/emociones", estudianteId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payloadCalma))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get(BASE_URL + "/{estudianteId}/resumen-semanal", estudianteId)
+                        .param("semana", "2026-11-04"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.promedioEstres").value(5.0))
+                .andExpect(jsonPath("$.diasDePaz").value(1));
+
+        mockMvc.perform(get(BASE_URL + "/{estudianteId}/historial", estudianteId)
+                        .param("desde", "2026-11-02")
+                        .param("hasta", "2026-11-03"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    @DisplayName("HTTP /api/v1/seguimiento: devuelve 404 JSON si no existe bitacora y 400 JSON ante escala invalida")
+    void httpEndpointsV1_manejoErrores404Y400Json() throws Exception {
+        mockMvc.perform(get(BASE_URL + "/{estudianteId}/resumen-semanal", estudianteId)
+                        .param("semana", "2026-11-02"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.codigo").value("BITACORA_NO_ENCONTRADA"));
+
+        String payloadInvalido = """
+                {
+                  "fecha": "2026-11-02",
+                  "tipo": "estres",
+                  "valorEscala": 15,
+                  "descripcion": "Fuera de rango"
+                }
+                """;
+
+        mockMvc.perform(post(BASE_URL + "/{estudianteId}/emociones", estudianteId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payloadInvalido))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("SOLICITUD_INVALIDA"));
     }
 }

@@ -52,7 +52,7 @@ public class BitacoraEmocionalAppServiceImpl implements BitacoraEmocionalAppServ
     }
 
     @Override
-    public void registrarEmocion(RegistrarEmocionRequest request) {
+    public Emocion registrarEmocion(RegistrarEmocionRequest request) {
         Objects.requireNonNull(request, "La solicitud de registro es obligatoria");
         Emocion emocion = new Emocion(
                 request.getFecha(),
@@ -60,6 +60,7 @@ public class BitacoraEmocionalAppServiceImpl implements BitacoraEmocionalAppServ
                 new EscalaEmocional(request.getValorEscala()),
                 request.getDescripcion());
         registrarEmocion(request.getEstudianteId(), emocion);
+        return emocion;
     }
 
     @Override

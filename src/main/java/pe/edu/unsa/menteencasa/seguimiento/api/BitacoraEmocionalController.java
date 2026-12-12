@@ -1,6 +1,8 @@
 package pe.edu.unsa.menteencasa.seguimiento.api;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -10,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import pe.edu.unsa.menteencasa.seguimiento.application.BitacoraEmocionalAppService;
+import pe.edu.unsa.menteencasa.seguimiento.application.BitacoraNotFoundException;
 import pe.edu.unsa.menteencasa.seguimiento.application.RegistrarEmocionRequest;
 import pe.edu.unsa.menteencasa.seguimiento.domain.Emocion;
 
@@ -19,10 +22,12 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * API REST del módulo de Seguimiento Emocional (bitácora, historial, resumen semanal y patrones).
+ * API REST v1 del módulo de Seguimiento Emocional (BC2).
+ * Expone endpoints JSON bajo {@code /api/v1/seguimiento} comunicándose
+ * con otros contextos exclusivamente por {@link UUID}.
  */
 @RestController
-@RequestMapping("/api/seguimiento/bitacoras")
+@RequestMapping(value = "/api/v1/seguimiento", produces = MediaType.APPLICATION_JSON_VALUE)
 public class BitacoraEmocionalController {
 
     private final BitacoraEmocionalAppService bitacoraAppService;
@@ -32,18 +37,19 @@ public class BitacoraEmocionalController {
                 bitacoraAppService, "El servicio de bitacora emocional es obligatorio");
     }
 
-    @PostMapping("/{estudianteId}/emociones")
+    @PostMapping(value = "/{estudianteId}/emociones", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    public void registrarEmocion(
+    public EmocionResponse registrarEmocion(
             @PathVariable UUID estudianteId,
             @RequestBody RegistrarEmocionHttpRequest request) {
         Objects.requireNonNull(request, "El cuerpo de la solicitud es obligatorio");
-        bitacoraAppService.registrarEmocion(new RegistrarEmocionRequest(
+        Emocion registrada = bitacoraAppService.registrarEmocion(new RegistrarEmocionRequest(
                 estudianteId,
                 request.getFecha(),
                 request.getTipo(),
                 request.getValorEscala(),
                 request.getDescripcion()));
+        return new EmocionResponse(registrada);
     }
 
     @GetMapping("/{estudianteId}/historial")
@@ -73,5 +79,17 @@ public class BitacoraEmocionalController {
     @GetMapping("/{estudianteId}/patrones-estres")
     public List<String> detectarPatronesDeEstres(@PathVariable UUID estudianteId) {
         return bitacoraAppService.detectarPatronesDeEstres(estudianteId);
+    }
+
+    @ExceptionHandler(BitacoraNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ErrorResponse manejarBitacoraNoEncontrada(BitacoraNotFoundException ex) {
+        return new ErrorResponse("BITACORA_NO_ENCONTRADA", ex.getMessage());
+    }
+
+    @ExceptionHandler({IllegalArgumentException.class, NullPointerException.class})
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse manejarSolicitudInvalida(RuntimeException ex) {
+        return new ErrorResponse("SOLICITUD_INVALIDA", ex.getMessage());
     }
 }

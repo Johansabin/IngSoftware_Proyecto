@@ -237,12 +237,13 @@ class BitacoraEmocionalAppServiceImplTest {
         when(repositorioMock.buscarPorEstudiante(estudianteId)).thenReturn(Optional.empty());
 
         // Act
-        servicio.registrarEmocion(request);
+        Emocion devuelta = servicio.registrarEmocion(request);
 
         // Assert
         ArgumentCaptor<BitacoraEmocional> captor = ArgumentCaptor.forClass(BitacoraEmocional.class);
         verify(repositorioMock).guardar(captor.capture());
         Emocion registrada = captor.getValue().getRegistros().get(0);
+        assertSame(devuelta, registrada);
         assertEquals("estres", registrada.getTipo());
         assertEquals(8, registrada.getValorEscala());
         assertEquals("Examen final", registrada.getDescripcion());
