@@ -48,7 +48,7 @@ class PoliticaPrivacidadControllerTest {
         when(appService.obtenerPoliticaVigente()).thenReturn(politica);
 
         // Act & Assert
-        mockMvc.perform(get("/api/privacidad/politica-vigente"))
+        mockMvc.perform(get("/api/v1/privacidad/politica-vigente"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value("1.0"))
                 .andExpect(jsonPath("$.contenido").value("Tratamiento de datos emocionales"))
@@ -62,7 +62,7 @@ class PoliticaPrivacidadControllerTest {
         UUID estudianteId = UUID.randomUUID();
 
         // Act
-        mockMvc.perform(post("/api/privacidad/consentimientos")
+        mockMvc.perform(post("/api/v1/privacidad/consentimientos")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"estudianteId\":\"" + estudianteId + "\",\"aceptado\":true}"))
                 .andExpect(status().isCreated());
@@ -81,7 +81,7 @@ class PoliticaPrivacidadControllerTest {
         UUID estudianteId = UUID.randomUUID();
 
         // Act
-        mockMvc.perform(post("/api/privacidad/consentimientos")
+        mockMvc.perform(post("/api/v1/privacidad/consentimientos")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"estudianteId\":\"" + estudianteId + "\",\"aceptado\":false}"))
                 .andExpect(status().isCreated());

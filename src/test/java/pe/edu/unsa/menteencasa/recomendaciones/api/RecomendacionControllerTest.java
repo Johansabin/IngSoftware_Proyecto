@@ -50,7 +50,7 @@ class RecomendacionControllerTest {
         when(appService.obtenerRecomendacion(creada.getId())).thenReturn(creada);
 
         // Act & Assert
-        mockMvc.perform(post("/api/recomendaciones")
+        mockMvc.perform(post("/api/v1/recomendaciones")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"titulo\":\"Caminata\",\"contenido\":\"15 minutos\",\"tipo\":\"ACTIVIDAD\"}"))
                 .andExpect(status().isCreated())
@@ -74,7 +74,7 @@ class RecomendacionControllerTest {
         when(appService.obtenerRecomendacion(consejo.getId())).thenReturn(consejo);
 
         // Act & Assert
-        mockMvc.perform(get("/api/recomendaciones/{id}", consejo.getId()))
+        mockMvc.perform(get("/api/v1/recomendaciones/{id}", consejo.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.titulo").value("Diario"))
                 .andExpect(jsonPath("$.contenido").value("Escribe 10 minutos"));
@@ -89,7 +89,7 @@ class RecomendacionControllerTest {
                 RecomendacionFactory.crearActividad("Caminata", "15 minutos")));
 
         // Act & Assert
-        mockMvc.perform(get("/api/recomendaciones"))
+        mockMvc.perform(get("/api/v1/recomendaciones"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2));
         verify(appService, never()).buscarPorTipo(any());
@@ -103,7 +103,7 @@ class RecomendacionControllerTest {
                 .thenReturn(List.of(RecomendacionFactory.crearConsejo("Diario", "10 minutos")));
 
         // Act & Assert
-        mockMvc.perform(get("/api/recomendaciones").param("tipo", "CONSEJO"))
+        mockMvc.perform(get("/api/v1/recomendaciones").param("tipo", "CONSEJO"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].tipo").value("CONSEJO"));
@@ -118,7 +118,7 @@ class RecomendacionControllerTest {
                 .thenReturn(List.of(RecomendacionFactory.crearActividad("Caminata", "15 minutos")));
 
         // Act & Assert
-        mockMvc.perform(get("/api/recomendaciones/actividades"))
+        mockMvc.perform(get("/api/v1/recomendaciones/actividades"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].titulo").value("Caminata"));
     }
@@ -130,7 +130,7 @@ class RecomendacionControllerTest {
         when(appService.listarTitulosPorTipo("CONSEJO")).thenReturn(List.of("DIARIO", "RESPIRACION"));
 
         // Act & Assert
-        mockMvc.perform(get("/api/recomendaciones/titulos").param("tipo", "CONSEJO"))
+        mockMvc.perform(get("/api/v1/recomendaciones/titulos").param("tipo", "CONSEJO"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0]").value("DIARIO"))
                 .andExpect(jsonPath("$[1]").value("RESPIRACION"));
@@ -143,7 +143,7 @@ class RecomendacionControllerTest {
         UUID id = UUID.randomUUID();
 
         // Act & Assert
-        mockMvc.perform(delete("/api/recomendaciones/{id}", id))
+        mockMvc.perform(delete("/api/v1/recomendaciones/{id}", id))
                 .andExpect(status().isNoContent());
         verify(appService).eliminarRecomendacion(id);
     }

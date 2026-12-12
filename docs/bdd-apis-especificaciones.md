@@ -151,32 +151,32 @@ Feature: Catálogo de recomendaciones y actividades de bienestar (BC4)
 
   Scenario: Crear una nueva recomendación de bienestar
     Given un título "Respiracion 4-7-8", contenido descriptivo y tipo "Bienestar"
-    When envía una petición POST a "/api/recomendaciones"
+    When envía una petición POST a "/api/v1/recomendaciones"
     Then el código de estado HTTP debe ser 201
     And la respuesta JSON debe incluir "id", "titulo", "contenido", "tipo" y "creadoEn"
     And el cliente guarda "{{recomendacionId}}"
 
   Scenario: Listar todas las recomendaciones disponibles
     Given que existen recomendaciones registradas
-    When envía una petición GET a "/api/recomendaciones"
+    When envía una petición GET a "/api/v1/recomendaciones"
     Then el código de estado HTTP debe ser 200
     And la respuesta JSON debe ser una lista con al menos un elemento
 
   Scenario: Filtrar recomendaciones por tipo
     Given el parámetro de consulta "tipo=Bienestar"
-    When envía una petición GET a "/api/recomendaciones?tipo=Bienestar"
+    When envía una petición GET a "/api/v1/recomendaciones?tipo=Bienestar"
     Then el código de estado HTTP debe ser 200
     And todas las recomendaciones devueltas deben tener "tipo" igual a "Bienestar"
 
   Scenario: Consultar una recomendación específica por ID
     Given una recomendación existente "{{recomendacionId}}"
-    When envía una petición GET a "/api/recomendaciones/{{recomendacionId}}"
+    When envía una petición GET a "/api/v1/recomendaciones/{{recomendacionId}}"
     Then el código de estado HTTP debe ser 200
     And el campo "id" debe coincidir con "{{recomendacionId}}"
 
   Scenario: Eliminar una recomendación existente
     Given una recomendación existente "{{recomendacionId}}"
-    When envía una petición DELETE a "/api/recomendaciones/{{recomendacionId}}"
+    When envía una petición DELETE a "/api/v1/recomendaciones/{{recomendacionId}}"
     Then el código de estado HTTP debe ser 204
 ```
 

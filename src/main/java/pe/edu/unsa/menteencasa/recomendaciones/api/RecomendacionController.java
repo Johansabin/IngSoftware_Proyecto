@@ -24,7 +24,7 @@ import java.util.UUID;
  * (sin estado de sesion en el servidor).</p>
  */
 @RestController
-@RequestMapping("/api/recomendaciones")
+@RequestMapping("/api/v1/recomendaciones")
 public class RecomendacionController {
 
     private final RecomendacionAppService recomendacionAppService;

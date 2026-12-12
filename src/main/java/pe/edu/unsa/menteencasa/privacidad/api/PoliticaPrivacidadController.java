@@ -11,7 +11,7 @@ import pe.edu.unsa.menteencasa.privacidad.application.PoliticaPrivacidadAppServi
 import pe.edu.unsa.menteencasa.privacidad.domain.Consentimiento;
 
 @RestController
-@RequestMapping("/api/privacidad")
+@RequestMapping("/api/v1/privacidad")
 public class PoliticaPrivacidadController {
 
     private final PoliticaPrivacidadAppService appService;
@@ -31,8 +31,11 @@ public class PoliticaPrivacidadController {
         if (request.getEstudianteId() == null) {
             throw new IllegalArgumentException("El id del estudiante es obligatorio");
         }
+        if (request.getAceptado() == null) {
+            throw new IllegalArgumentException("El campo aceptado es obligatorio");
+        }
         appService.registrarConsentimiento(
                 request.getEstudianteId(),
-                new Consentimiento(request.getEstudianteId(), request.isAceptado()));
+                new Consentimiento(request.getEstudianteId(), request.getAceptado()));
     }
 }

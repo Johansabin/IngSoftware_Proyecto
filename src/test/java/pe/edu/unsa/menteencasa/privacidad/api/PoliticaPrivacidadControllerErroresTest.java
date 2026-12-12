@@ -38,7 +38,7 @@ class PoliticaPrivacidadControllerErroresTest {
         when(appService.obtenerPoliticaVigente()).thenThrow(new PoliticaPrivacidadNotFoundException());
 
         // Act & Assert
-        mockMvc.perform(get("/api/privacidad/politica-vigente"))
+        mockMvc.perform(get("/api/v1/privacidad/politica-vigente"))
                 .andExpect(status().isNotFound());
     }
 
@@ -46,11 +46,23 @@ class PoliticaPrivacidadControllerErroresTest {
     @DisplayName("POST consentimientos: devuelve 400 si falta el id del estudiante")
     void registrarConsentimiento_sinEstudiante_devuelve400() throws Exception {
         // Act & Assert
-        mockMvc.perform(post("/api/privacidad/consentimientos")
+        mockMvc.perform(post("/api/v1/privacidad/consentimientos")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"aceptado\":true}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("El id del estudiante es obligatorio"));
+        verifyNoInteractions(appService);
+    }
+
+    @Test
+    @DisplayName("POST consentimientos: devuelve 400 si falta el campo aceptado")
+    void registrarConsentimiento_sinAceptado_devuelve400() throws Exception {
+        // Act & Assert
+        mockMvc.perform(post("/api/v1/privacidad/consentimientos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"estudianteId\":\"11111111-1111-1111-1111-111111111111\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("El campo aceptado es obligatorio"));
         verifyNoInteractions(appService);
     }
 }

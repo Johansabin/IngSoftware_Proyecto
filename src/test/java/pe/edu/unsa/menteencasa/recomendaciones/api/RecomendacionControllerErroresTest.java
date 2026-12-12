@@ -43,7 +43,7 @@ class RecomendacionControllerErroresTest {
         when(appService.obtenerRecomendacion(id)).thenThrow(new RecomendacionNotFoundException(id));
 
         // Act & Assert
-        mockMvc.perform(get("/api/recomendaciones/{id}", id))
+        mockMvc.perform(get("/api/v1/recomendaciones/{id}", id))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("No existe una recomendacion con id " + id));
     }
@@ -56,7 +56,7 @@ class RecomendacionControllerErroresTest {
                 .thenThrow(new RecomendacionInvalidaException("El titulo de la recomendacion no puede estar vacio"));
 
         // Act & Assert
-        mockMvc.perform(post("/api/recomendaciones")
+        mockMvc.perform(post("/api/v1/recomendaciones")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"titulo\":\"\",\"contenido\":\"x\",\"tipo\":\"CONSEJO\"}"))
                 .andExpect(status().isBadRequest())

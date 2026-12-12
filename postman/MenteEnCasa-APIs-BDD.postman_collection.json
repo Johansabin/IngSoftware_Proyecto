@@ -504,9 +504,9 @@
               "raw": "{\n  \"titulo\": \"Respiracion 4-7-8\",\n  \"contenido\": \"Inhala 4 segundos, sostener 7 segundos y exhala en 8 segundos.\",\n  \"tipo\": \"Bienestar\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/recomendaciones",
+              "raw": "{{base_url}}/api/v1/recomendaciones",
               "host": ["{{base_url}}"],
-              "path": ["api", "recomendaciones"]
+              "path": ["api", "v1", "recomendaciones"]
             }
           }
         },
@@ -532,9 +532,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/recomendaciones",
+              "raw": "{{base_url}}/api/v1/recomendaciones",
               "host": ["{{base_url}}"],
-              "path": ["api", "recomendaciones"]
+              "path": ["api", "v1", "recomendaciones"]
             }
           }
         },
@@ -562,9 +562,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/recomendaciones?tipo=Bienestar",
+              "raw": "{{base_url}}/api/v1/recomendaciones?tipo=Bienestar",
               "host": ["{{base_url}}"],
-              "path": ["api", "recomendaciones"],
+              "path": ["api", "v1", "recomendaciones"],
               "query": [{ "key": "tipo", "value": "Bienestar" }]
             }
           }
@@ -591,9 +591,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/recomendaciones/{{recomendacionId}}",
+              "raw": "{{base_url}}/api/v1/recomendaciones/{{recomendacionId}}",
               "host": ["{{base_url}}"],
-              "path": ["api", "recomendaciones", "{{recomendacionId}}"]
+              "path": ["api", "v1", "recomendaciones", "{{recomendacionId}}"]
             }
           }
         },
@@ -616,9 +616,9 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/recomendaciones/{{recomendacionId}}",
+              "raw": "{{base_url}}/api/v1/recomendaciones/{{recomendacionId}}",
               "host": ["{{base_url}}"],
-              "path": ["api", "recomendaciones", "{{recomendacionId}}"]
+              "path": ["api", "v1", "recomendaciones", "{{recomendacionId}}"]
             }
           }
         }
