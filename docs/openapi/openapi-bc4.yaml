@@ -1,0 +1,149 @@
+openapi: 3.0.3
+info:
+  title: MenteEnCasa - BC4 Recomendaciones
+  description: Catalogo de recomendaciones y actividades de bienestar.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+    description: Entorno local
+tags:
+  - name: Recomendaciones
+paths:
+  /api/v1/recomendaciones:
+    get:
+      tags: [Recomendaciones]
+      summary: Listar recomendaciones, con filtro opcional por tipo
+      operationId: listarRecomendaciones
+      parameters:
+        - name: tipo
+          in: query
+          required: false
+          description: No distingue mayusculas. Si se omite, devuelve todas.
+          schema: { type: string, example: CONSEJO }
+      responses:
+        '200':
+          description: Lista de recomendaciones
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Recomendacion' }
+    post:
+      tags: [Recomendaciones]
+      summary: Crear una recomendacion
+      operationId: crearRecomendacion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CrearRecomendacion' }
+      responses:
+        '201':
+          description: Recomendacion creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recomendacion' }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+  /api/v1/recomendaciones/actividades:
+    get:
+      tags: [Recomendaciones]
+      summary: Actividades sugeridas, ordenadas por titulo
+      operationId: listarActividadesSugeridas
+      responses:
+        '200':
+          description: Recomendaciones de tipo ACTIVIDAD
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Recomendacion' }
+  /api/v1/recomendaciones/titulos:
+    get:
+      tags: [Recomendaciones]
+      summary: Titulos de un tipo, en mayusculas y sin duplicados
+      operationId: listarTitulosPorTipo
+      parameters:
+        - name: tipo
+          in: query
+          required: true
+          schema: { type: string, example: CONSEJO }
+      responses:
+        '200':
+          description: Lista de titulos
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: string }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+  /api/v1/recomendaciones/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Recomendaciones]
+      summary: Consultar una recomendacion
+      operationId: obtenerRecomendacion
+      responses:
+        '200':
+          description: Recomendacion encontrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recomendacion' }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '404':
+          description: No existe la recomendacion
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      tags: [Recomendaciones]
+      summary: Eliminar una recomendacion
+      description: Idempotente. Responde 204 aunque el id no exista.
+      operationId: eliminarRecomendacion
+      responses:
+        '204':
+          description: Eliminada
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+components:
+  schemas:
+    CrearRecomendacion:
+      type: object
+      required: [titulo, contenido, tipo]
+      properties:
+        titulo: { type: string, minLength: 1, example: Respiracion 4-7-8 }
+        contenido: { type: string, minLength: 1, example: Practica breve de autocuidado. }
+        tipo: { type: string, minLength: 1, example: CONSEJO }
+    Recomendacion:
+      type: object
+      required: [id, titulo, contenido, tipo, creadoEn]
+      properties:
+        id: { type: string, format: uuid }
+        titulo: { type: string }
+        contenido: { type: string }
+        tipo: { type: string }
+        creadoEn:
+          type: string
+          description: Fecha y hora en UTC, sin sufijo de zona.
+          example: '2026-12-11T22:00:00'
+    Error:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        timestamp: { type: string }
+        error: { type: string }
+        path: { type: string }
+  responses:
+    SolicitudInvalida:
+      description: Datos o parametros invalidos
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Error' }
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }

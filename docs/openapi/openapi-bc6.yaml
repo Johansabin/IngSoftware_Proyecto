@@ -1,0 +1,78 @@
+openapi: 3.0.3
+info:
+  title: MenteEnCasa - BC6 Privacidad y Seguridad
+  description: Politica de privacidad vigente y consentimiento informado.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+    description: Entorno local
+tags:
+  - name: Privacidad
+paths:
+  /api/v1/privacidad/politica-vigente:
+    get:
+      tags: [Privacidad]
+      summary: Consultar la politica vigente
+      operationId: obtenerPoliticaVigente
+      responses:
+        '200':
+          description: Politica vigente, sin los consentimientos registrados
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Politica' }
+        '404': { $ref: '#/components/responses/SinPolitica' }
+  /api/v1/privacidad/consentimientos:
+    post:
+      tags: [Privacidad]
+      summary: Aceptar o rechazar la politica vigente
+      description: El ultimo consentimiento de un estudiante es el que vale.
+      operationId: registrarConsentimiento
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Consentimiento' }
+      responses:
+        '201':
+          description: Consentimiento registrado (sin cuerpo)
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '404': { $ref: '#/components/responses/SinPolitica' }
+components:
+  schemas:
+    Politica:
+      type: object
+      required: [id, version, contenido]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: string, example: '1.0' }
+        contenido: { type: string }
+    Consentimiento:
+      type: object
+      required: [estudianteId, aceptado]
+      properties:
+        estudianteId: { type: string, format: uuid }
+        aceptado: { type: boolean }
+    Error:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        timestamp: { type: string }
+        error: { type: string }
+        path: { type: string }
+  responses:
+    SolicitudInvalida:
+      description: Datos o parametros invalidos
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Error' }
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    SinPolitica:
+      description: No hay una politica vigente
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Error' }
