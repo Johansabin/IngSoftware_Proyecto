@@ -22,12 +22,45 @@ pipeline {
             }
         }
 
-        stage('Build & Unit Tests') {
+        stage('Verify Environment') {
             steps {
-                // Trazabilidad de versiones de Maven y Java usadas en el agente
+                // Verifica que el agente cuente con Maven y JDK 21 antes de iniciar el build
                 sh 'mvn -v | head -n 1 && java -version 2>&1 | head -n 1'
-                // Compila todo el proyecto (BC1-BC6), ejecuta JUnit 5, genera reporte JaCoCo y empaqueta el JAR
-                sh 'mvn -B clean package'
+            }
+        }
+
+        stage('Compile') {
+            steps {
+                // Limpia target/ y compila codigo fuente y clases de prueba sin ejecutar tests
+                sh 'mvn -B clean test-compile'
+            }
+        }
+
+        stage('Unit Tests') {
+            steps {
+                // Ejecuta exclusivamente las pruebas unitarias (JUnit 5 + Mockito)
+                sh 'mvn -B test'
+            }
+            post {
+                always {
+                    // Publica los resultados de JUnit asociados directamente a esta fase
+                    junit testResults: 'target/surefire-reports/*.xml', allowEmptyResults: true
+                }
+            }
+        }
+
+        stage('Coverage Report') {
+            steps {
+                // Genera y verifica el reporte XML de cobertura JaCoCo para SonarQube
+                sh 'mvn -B jacoco:report'
+                sh 'test -f target/site/jacoco/jacoco.xml'
+            }
+        }
+
+        stage('Package') {
+            steps {
+                // Empaqueta el JAR ejecutable de Spring Boot sin repetir pruebas unitarias
+                sh 'mvn -B package -DskipTests'
             }
         }
 
@@ -60,15 +93,11 @@ pipeline {
     }
 
     post {
-        always {
-            // Publica los resultados de las pruebas unitarias JUnit en Jenkins
-            junit testResults: 'target/surefire-reports/*.xml', allowEmptyResults: true
-        }
         success {
             echo "Pipeline completado en verde para commit ${env.SHORT_COMMIT}."
         }
         failure {
-            echo "Pipeline fallido en commit ${env.SHORT_COMMIT}. Revisa la consola y los reportes de tests."
+            echo "Pipeline fallido en commit ${env.SHORT_COMMIT}. Revisa la fase fallida en Stage View."
         }
     }
 }

@@ -1,0 +1,131 @@
+{
+  "info": {
+    "_postman_id": "008a763a-39d1-4a57-b384-17c613501a91",
+    "name": "MenteEnCasa - BC2 Seguimiento Emocional",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60845813",
+    "_collection_link": "https://go.postman.co/collection/60845813-008a763a-39d1-4a57-b384-17c613501a91?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Feature: BC2 - Seguimiento Emocional",
+      "item": [
+        {
+          "name": "Scenario: Registrar emocion valida en bitacora (201)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Scenario: Consultar historial completo de emociones (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Scenario: Consultar historial por rango de fechas (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Scenario: Obtener resumen semanal emocional (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200 OK\", function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Respuesta JSON valida\", function () {",
+                  "  pm.response.to.be.json;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/seguimiento/{{estudianteId}}/resumen-semanal?semana=2026-12-07",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seguimiento",
+                "{{estudianteId}}",
+                "resumen-semanal"
+              ],
+              "query": [
+                {
+                  "key": "semana",
+                  "value": "2026-12-07"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Scenario: Detectar patrones de estres sostenido (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200 OK\", function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Respuesta JSON valida\", function () {",
+                  "  pm.response.to.be.json;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/seguimiento/{{estudianteId}}/patrones-estres",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seguimiento",
+                "{{estudianteId}}",
+                "patrones-estres"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+$kind: collection
+description: Colección Postman para pruebas funcionales (Newman) de los endpoints de autenticación (/api/v1/auth/login y /api/v1/auth/logout).
+variables:
+  baseUrl: http://localhost:8080
+  sessionId: ""
