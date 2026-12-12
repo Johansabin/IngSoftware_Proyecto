@@ -1,22 +1,25 @@
-package pe.edu.unsa.menteencasa.soportechat.presentation;
+package pe.edu.unsa.menteencasa.soportechat.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import pe.edu.unsa.menteencasa.soportechat.application.ChatSessionAppService;
 import pe.edu.unsa.menteencasa.soportechat.domain.ChatSessionRepository;
 import pe.edu.unsa.menteencasa.soportechat.domain.ChatSessionStatus;
 import pe.edu.unsa.menteencasa.soportechat.domain.SenderRole;
 
-class SupportChatPresentationTest {
-
-    private static final String BOUNDED_CONTEXT = "boundedContext";
+class SupportChatApiTest {
 
     @Test
     void supportChatController_flujoCompletoHttpYDtos() {
@@ -59,6 +62,34 @@ class SupportChatPresentationTest {
     }
 
     @Test
+    void supportChatController_mockMvcV1YErroresHttp() throws Exception {
+        SupportChatConfiguration config = new SupportChatConfiguration();
+        ChatSessionAppService appService = config.chatSessionAppService(config.chatSessionRepository());
+        MockMvc mockMvc = MockMvcBuilders
+                .standaloneSetup(new SupportChatController(appService))
+                .setControllerAdvice(new SupportChatExceptionHandler())
+                .build();
+
+        UUID psicologoId = UUID.randomUUID();
+        mockMvc.perform(post("/api/v1/support-chats")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"psychologistId\":\"" + psicologoId + "\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.psychologistId").value(psicologoId.toString()))
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
+
+        mockMvc.perform(get("/api/v1/support-chats/00000000-0000-0000-0000-000000000000"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").isNotEmpty());
+
+        mockMvc.perform(post("/api/v1/support-chats")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").isNotEmpty());
+    }
+
+    @Test
     void supportChatDemoRunner_ejecutaDemoSinErrores() {
         // Arrange
         SupportChatConfiguration config = new SupportChatConfiguration();
@@ -71,35 +102,5 @@ class SupportChatPresentationTest {
         // Assert
         UUID demoPsychologist = UUID.fromString("11111111-1111-1111-1111-111111111111");
         assertEquals(1, appService.getActiveChatsByPsychologist(demoPsychologist).size());
-    }
-
-    @Test
-    void menteEnCasaModulesController_devuelveDemosDeTodosLosModulos() {
-        // Arrange
-        MenteEnCasaModulesController controller = new MenteEnCasaModulesController();
-
-        // Act
-        Map<String, Object> bc1 = controller.authenticationDemo();
-        Map<String, Object> bc2 = controller.emotionalTrackingDemo();
-        Map<String, Object> bc4 = controller.recommendationsDemo();
-        Map<String, Object> bc5 = controller.notificationsDemo();
-        Map<String, Object> bc6 = controller.privacySecurityDemo();
-
-        // Assert
-        assertEquals("BC1 - Autenticacion", bc1.get(BOUNDED_CONTEXT));
-        assertEquals(Boolean.TRUE, bc1.get("codigoValido"));
-
-        assertEquals("BC2 - Seguimiento Emocional", bc2.get(BOUNDED_CONTEXT));
-        assertEquals(2, bc2.get("registros"));
-
-        assertEquals("BC4 - Recomendaciones", bc4.get(BOUNDED_CONTEXT));
-        assertEquals(2, bc4.get("total"));
-
-        assertEquals("BC5 - Notificaciones", bc5.get(BOUNDED_CONTEXT));
-        assertEquals(Boolean.TRUE, bc5.get("activo"));
-
-        assertEquals("BC6 - Privacidad y Seguridad", bc6.get(BOUNDED_CONTEXT));
-        assertEquals(Boolean.TRUE, bc6.get("estudianteAcepto"));
-        assertFalse(bc6.isEmpty());
     }
 }

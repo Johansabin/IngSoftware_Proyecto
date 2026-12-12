@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MenteEnCasa</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="phone">
+    <div class="screen">
+      <div class="notch"></div>
+
+      <main id="loginView" class="view login-view">
+        <div class="brand">MenteEnCasa</div>
+        <div class="avatar" aria-hidden="true"></div>
+        <form id="loginForm" class="login-form">
+          <input id="email" class="field" value="20261234" placeholder="Código institucional">
+          <input id="password" class="field" value="password" type="password" placeholder="Contraseña">
+          <div class="login-options">
+            <span>Recordarme</span>
+            <span>¿Olvidaste tu clave?</span>
+          </div>
+          <button class="login-button" type="submit">INGRESAR</button>
+        </form>
+      </main>
+
+      <main id="dashboardView" class="view hidden">
+        <div class="app-header">
+          <div class="app-header-row">
+            <div>
+              <p class="app-title">MenteEnCasa</p>
+              <p class="app-subtitle">Bienestar emocional universitario</p>
+            </div>
+            <button id="btnDashboardLogout" class="logout-button" type="button">Cerrar sesión</button>
+          </div>
+        </div>
+
+        <h2 class="section-title">Módulos</h2>
+        <div class="module-list">
+          <button class="module-row" type="button" data-module="bc2">
+            <strong>BC2 Seguimiento Emocional</strong>
+            <span>Bitácora, emociones y resumen semanal.</span>
+          </button>
+          <button class="module-row" type="button" data-module="bc3">
+            <strong>BC3 Soporte Chat</strong>
+            <span>Chat anónimo con psicólogo.</span>
+          </button>
+          <button class="module-row" type="button" data-module="bc4">
+            <strong>BC4 Recomendaciones</strong>
+            <span>Recomendaciones de bienestar.</span>
+          </button>
+          <button class="module-row" type="button" data-module="bc5">
+            <strong>BC5 Notificaciones</strong>
+            <span>Recordatorios programados.</span>
+          </button>
+          <button class="module-row" type="button" data-module="bc6">
+            <strong>BC6 Privacidad</strong>
+            <span>Políticas y consentimientos.</span>
+          </button>
+        </div>
+        <div id="dashboardStatus" class="status">Sesión iniciada.</div>
+      </main>
+
+      <main id="moduleView" class="view hidden">
+        <div class="top-actions">
+          <button id="btnTopBack" class="back-button" type="button">Volver</button>
+          <button id="btnModuleLogout" class="logout-button" type="button">Cerrar sesión</button>
+        </div>
+        <div id="moduleContent"></div>
+        <button id="btnBottomBack" class="back-button bottom-back-button" type="button">Volver</button>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { DEFAULT_BASE_URL, apiRequest, clearToken, getToken } from './js/api.js';
+    import { mountChat } from './js/modules/chat.js';
+    import { mountNotificaciones } from './js/modules/notificaciones.js';
+
+    const loginView = document.getElementById('loginView');
+    const dashboardView = document.getElementById('dashboardView');
+    const moduleView = document.getElementById('moduleView');
+    const loginForm = document.getElementById('loginForm');
+    const dashboardStatus = document.getElementById('dashboardStatus');
+    const moduleContent = document.getElementById('moduleContent');
+
+    function show(view) {
+      loginView.classList.add('hidden');
+      dashboardView.classList.add('hidden');
+      moduleView.classList.add('hidden');
+      view.classList.remove('hidden');
+      view.scrollTop = 0;
+    }
+
+    function logout() {
+      clearToken();
+      moduleContent.innerHTML = '';
+      dashboardStatus.textContent = 'Sesión iniciada.';
+      show(loginView);
+    }
+
+    async function renderApiModule(title, subtitle, path) {
+      moduleContent.innerHTML = `
+        <div class="app-header">
+          <p class="app-title">${title}</p>
+          <p class="app-subtitle">${subtitle}</p>
+        </div>
+        <div class="panel"><pre>Cargando...</pre></div>
+      `;
+      show(moduleView);
+      try {
+        const data = await apiRequest(path);
+        moduleContent.querySelector('pre').textContent = JSON.stringify(data, null, 2);
+      } catch (error) {
+        moduleContent.querySelector('pre').textContent = error.message;
+      }
+    }
+
+    loginForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const codigo = document.getElementById('email').value.trim();
+      dashboardStatus.textContent = `Sesión activa para ${codigo || 'estudiante'}.`;
+      show(dashboardView);
+    });
+
+    document.getElementById('btnDashboardLogout').addEventListener('click', logout);
+    document.getElementById('btnModuleLogout').addEventListener('click', logout);
+    document.getElementById('btnTopBack').addEventListener('click', () => show(dashboardView));
+    document.getElementById('btnBottomBack').addEventListener('click', () => show(dashboardView));
+
+    document.querySelectorAll('.module-row').forEach(button => {
+      button.addEventListener('click', () => {
+        const mod = button.dataset.module;
+        if (mod === 'bc3') {
+          mountChat(moduleContent, { baseUrl: DEFAULT_BASE_URL, getToken });
+          show(moduleView);
+          return;
+        }
+        if (mod === 'bc5') {
+          mountNotificaciones(moduleContent, { baseUrl: DEFAULT_BASE_URL, getToken });
+          show(moduleView);
+          return;
+        }
+        if (mod === 'bc2') {
+          const estudianteId = localStorage.getItem('estudiante_id') || '11111111-1111-1111-1111-111111111111';
+          renderApiModule('BC2 Seguimiento Emocional', 'Resumen semanal', `/api/v1/seguimiento/${estudianteId}/resumen`);
+          return;
+        }
+        if (mod === 'bc4') {
+          renderApiModule('BC4 Recomendaciones', 'Catálogo de bienestar', '/api/v1/recomendaciones');
+          return;
+        }
+        if (mod === 'bc6') {
+          renderApiModule('BC6 Privacidad', 'Políticas de privacidad', '/api/v1/privacidad/politicas');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

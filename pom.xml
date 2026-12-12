@@ -65,7 +65,7 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
-                    <mainClass>pe.edu.unsa.menteencasa.soportechat.presentation.MenteEnCasaSupportChatApplication</mainClass>
+                    <mainClass>pe.edu.unsa.menteencasa.soportechat.api.MenteEnCasaSupportChatApplication</mainClass>
                 </configuration>
             </plugin>
             <plugin>

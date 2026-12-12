@@ -1,9 +1,7 @@
 package pe.edu.unsa.menteencasa.soportechat.domain;
 
-import comun.DatosAuditoria;
+import pe.edu.unsa.menteencasa.comun.DatosAuditoria;
 
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -68,9 +66,7 @@ public class ChatSession {
     }
 
     private void registerAuditUpdate() {
-        this.auditData = new DatosAuditoria(
-                this.auditData.getCreadoEn(),
-                LocalDateTime.now(ZoneOffset.UTC));
+        this.auditData = this.auditData.actualizar();
     }
 
     public UUID getId() {

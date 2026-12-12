@@ -1,0 +1,397 @@
+{
+  "info": {
+    "name": "MenteEnCasa - BC3 Soporte Chat BDD",
+    "description": "Colección BDD (Given/When/Then) del módulo BC3 - Soporte Chat Anónimo. Usa el Environment compartido MenteEnCasa-Local ({{base_url}} y {{jwt_token}}).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwt_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "psychologistId",
+      "value": "22222222-2222-2222-2222-222222222222"
+    },
+    {
+      "key": "chatId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Feature: Chat anonimo de apoyo psicologico (BC3)",
+      "item": [
+        {
+          "name": "Scenario: Iniciar una nueva sesion de chat anonimo (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Given el identificador de psicologo {{psychologistId}}",
+                  "// When  se envia POST /api/v1/support-chats",
+                  "// Then  responde 201 Created con seudonimo anonimo y status ACTIVE",
+                  "pm.test('Then responde 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('And devuelve id, studentPseudonym anonimo y status ACTIVE', function () {",
+                  "    pm.expect(body.id).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.studentPseudonym).to.match(/^estudiante-/);",
+                  "    pm.expect(body.psychologistId).to.eql(pm.collectionVariables.get('psychologistId'));",
+                  "    pm.expect(body.status).to.eql('ACTIVE');",
+                  "    pm.expect(body.messages).to.be.an('array').that.is.empty;",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('chatId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"psychologistId\": \"{{psychologistId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/support-chats",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "support-chats"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Scenario: Enviar mensaje como estudiante en sesion activa (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Given una sesion de chat activa {{chatId}}",
+                  "// When  se envia POST /api/v1/support-chats/{{chatId}}/messages con rol STUDENT",
+                  "// Then  responde 200 OK y agrega el mensaje del estudiante",
+                  "pm.test('Then responde 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('And la lista messages incluye el mensaje con rol STUDENT', function () {",
+                  "    pm.expect(body.messages).to.have.lengthOf(1);",
+                  "    pm.expect(body.messages[0].senderRole).to.eql('STUDENT');",
+                  "    pm.expect(body.messages[0].content).to.eql('Hola, necesito apoyo con mi estres academico.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Hola, necesito apoyo con mi estres academico.\",\n  \"senderRole\": \"STUDENT\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/support-chats/{{chatId}}/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "support-chats",
+                "{{chatId}}",
+                "messages"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Scenario: Enviar mensaje de respuesta como psicologo (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Given una sesion de chat activa {{chatId}}",
+                  "// When  se envia POST /api/v1/support-chats/{{chatId}}/messages con rol PSYCHOLOGIST",
+                  "// Then  responde 200 OK y agrega la respuesta del psicologo",
+                  "pm.test('Then responde 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('And la lista messages contiene la respuesta del psicologo', function () {",
+                  "    pm.expect(body.messages).to.have.lengthOf(2);",
+                  "    pm.expect(body.messages[1].senderRole).to.eql('PSYCHOLOGIST');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Hola, estoy aqui para escucharte. Cuentame que ha pasado.\",\n  \"senderRole\": \"PSYCHOLOGIST\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/support-chats/{{chatId}}/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "support-chats",
+                "{{chatId}}",
+                "messages"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Scenario: Consultar detalle de sesion de chat por ID (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Given una sesion de chat existente {{chatId}}",
+                  "// When  se envia GET /api/v1/support-chats/{{chatId}}",
+                  "// Then  responde 200 OK preservando el seudonimo anonimo",
+                  "pm.test('Then responde 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('And coincide el id solicitado y preserva el seudonimo anonimo', function () {",
+                  "    pm.expect(body.id).to.eql(pm.collectionVariables.get('chatId'));",
+                  "    pm.expect(body.studentPseudonym).to.match(/^estudiante-/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/support-chats/{{chatId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "support-chats",
+                "{{chatId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Scenario: Listar sesiones activas asignadas a un psicologo (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Given al menos una sesion activa para {{psychologistId}}",
+                  "// When  se envia GET /api/v1/support-chats/psychologists/{{psychologistId}}/active",
+                  "// Then  responde 200 OK con lista de sesiones ACTIVE",
+                  "pm.test('Then responde 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('And devuelve una lista de sesiones con status ACTIVE', function () {",
+                  "    pm.expect(body).to.be.an('array').that.is.not.empty;",
+                  "    body.forEach(s => pm.expect(s.status).to.eql('ACTIVE'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/support-chats/psychologists/{{psychologistId}}/active",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "support-chats",
+                "psychologists",
+                "{{psychologistId}}",
+                "active"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Scenario: Cerrar una sesion de chat activa (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Given una sesion de chat activa {{chatId}}",
+                  "// When  se envia POST /api/v1/support-chats/{{chatId}}/close",
+                  "// Then  responde 200 OK y status cambia a CLOSED",
+                  "pm.test('Then responde 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('And el campo status cambia a CLOSED', function () {",
+                  "    pm.expect(body.status).to.eql('CLOSED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/v1/support-chats/{{chatId}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "support-chats",
+                "{{chatId}}",
+                "close"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Scenario: Rechazar envio de mensaje en sesion cerrada (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Given una sesion de chat cerrada {{chatId}}",
+                  "// When  se intenta enviar un mensaje",
+                  "// Then  responde 400 Bad Request con error descriptivo",
+                  "pm.test('Then responde 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('And devuelve mensaje de error', function () {",
+                  "    pm.expect(body.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Mensaje fuera de sesion\",\n  \"senderRole\": \"STUDENT\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/support-chats/{{chatId}}/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "support-chats",
+                "{{chatId}}",
+                "messages"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Scenario: Consultar sesion inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Given un chatId inexistente",
+                  "// When  se envia GET /api/v1/support-chats/00000000-0000-0000-0000-000000000000",
+                  "// Then  responde 404 Not Found",
+                  "pm.test('Then responde 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/support-chats/00000000-0000-0000-0000-000000000000",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "support-chats",
+                "00000000-0000-0000-0000-000000000000"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

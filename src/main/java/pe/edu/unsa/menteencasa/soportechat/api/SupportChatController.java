@@ -1,4 +1,4 @@
-package pe.edu.unsa.menteencasa.soportechat.presentation;
+package pe.edu.unsa.menteencasa.soportechat.api;
 
 import pe.edu.unsa.menteencasa.soportechat.application.ChatSessionAppService;
 import pe.edu.unsa.menteencasa.soportechat.application.SendMessageRequest;
@@ -15,8 +15,11 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * API REST del módulo BC3 Soporte Chat Anónimo.
+ */
 @RestController
-@RequestMapping("/api/support-chats")
+@RequestMapping("/api/v1/support-chats")
 public class SupportChatController {
 
     private final ChatSessionAppService chatSessionAppService;

@@ -1,4 +1,4 @@
-package pe.edu.unsa.menteencasa.soportechat.presentation;
+package pe.edu.unsa.menteencasa.soportechat.api;
 
 import pe.edu.unsa.menteencasa.soportechat.application.ChatSessionAppService;
 import pe.edu.unsa.menteencasa.soportechat.application.ChatSessionAppServiceImpl;

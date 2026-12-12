@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import comun.DatosAuditoria;
+import pe.edu.unsa.menteencasa.comun.DatosAuditoria;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;

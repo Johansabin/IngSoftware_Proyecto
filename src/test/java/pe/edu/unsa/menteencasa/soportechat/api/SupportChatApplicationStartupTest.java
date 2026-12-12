@@ -1,8 +1,7 @@
-package pe.edu.unsa.menteencasa.soportechat.presentation;
+package pe.edu.unsa.menteencasa.soportechat.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -23,12 +22,6 @@ class SupportChatApplicationStartupTest {
     @Autowired
     private SupportChatController supportChatController;
 
-    @Autowired
-    private SupportChatHomeController supportChatHomeController;
-
-    @Autowired
-    private MenteEnCasaModulesController modulesController;
-
     @Test
     void contextoSpringArrancaConBeansYDemoRunnerActivos() {
         UUID demoPsychologist = UUID.fromString("11111111-1111-1111-1111-111111111111");
@@ -36,9 +29,6 @@ class SupportChatApplicationStartupTest {
         assertNotNull(chatSessionRepository);
         assertNotNull(chatSessionAppService);
         assertNotNull(supportChatController);
-        assertNotNull(supportChatHomeController);
-        assertNotNull(modulesController);
         assertEquals(1, chatSessionAppService.getActiveChatsByPsychologist(demoPsychologist).size());
-        assertTrue(supportChatHomeController.home().contains("BC3 Soporte Chat"));
     }
 }

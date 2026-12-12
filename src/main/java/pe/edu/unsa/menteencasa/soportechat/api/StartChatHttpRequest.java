@@ -1,4 +1,4 @@
-package pe.edu.unsa.menteencasa.soportechat.presentation;
+package pe.edu.unsa.menteencasa.soportechat.api;
 
 import java.util.UUID;
 

@@ -1,4 +1,4 @@
-package pe.edu.unsa.menteencasa.soportechat.presentation;
+package pe.edu.unsa.menteencasa.soportechat.api;
 
 import pe.edu.unsa.menteencasa.soportechat.domain.Message;
 import pe.edu.unsa.menteencasa.soportechat.domain.SenderRole;
