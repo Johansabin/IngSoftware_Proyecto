@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo BC4 y BC6</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; padding: 16px; }
+    label { display: block; margin: 8px 0; }
+    input, textarea { display: block; width: 100%; box-sizing: border-box; padding: 6px; }
+    li { border: 1px solid #bbb; padding: 10px; margin-bottom: 8px; list-style: none; }
+    ul { padding: 0; }
+    li small { margin-left: 8px; color: #555; }
+    button { margin: 4px 4px 4px 0; padding: 6px 12px; }
+  </style>
+</head>
+<body>
+  <p><strong>Demo sin backend:</strong> los datos son falsos y se pierden al recargar.</p>
+  <main id="bc4"></main>
+  <main id="bc6"></main>
+  <script type="module">
+    import { mount as recomendaciones } from '../js/modules/recomendaciones.js';
+    import { mount as privacidad } from '../js/modules/privacidad.js';
+
+    let datos = [
+      { id: '1', titulo: 'Respiracion 4-7-8', contenido: 'Inhala 4, sosten 7, exhala 8.', tipo: 'CONSEJO' },
+      { id: '2', titulo: 'Caminata corta', contenido: 'Camina 10 minutos.', tipo: 'ACTIVIDAD' },
+    ];
+
+    // Imita las respuestas del backend; la app real usa el api() de js/api.js.
+    async function api(ruta, { method = 'GET', body } = {}) {
+      const url = new URL(ruta, location.origin);
+      if (url.pathname.endsWith('politica-vigente')) {
+        return { id: 'p1', version: '1.0', contenido: 'Consentimiento para el tratamiento de datos emocionales del estudiante.' };
+      }
+      if (url.pathname.endsWith('consentimientos')) return null;
+      if (method === 'POST') { datos.push({ id: String(Date.now()), ...body }); return body; }
+      if (method === 'DELETE') { datos = datos.filter((d) => d.id !== url.pathname.split('/').pop()); return null; }
+      const tipo = url.pathname.endsWith('actividades') ? 'ACTIVIDAD' : url.searchParams.get('tipo');
+      return tipo ? datos.filter((d) => d.tipo.toUpperCase() === tipo.toUpperCase()) : datos;
+    }
+
+    recomendaciones(document.getElementById('bc4'), { api });
+    privacidad(document.getElementById('bc6'), { api, estudianteId: '11111111-1111-1111-1111-111111111111' });
+  </script>
+</body>
+</html>
