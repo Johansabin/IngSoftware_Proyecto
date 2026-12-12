@@ -1,0 +1,455 @@
+{
+  "info": {
+    "name": "MenteEnCasa-BC4",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwt_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "jwt_token",
+      "value": ""
+    },
+    {
+      "key": "recomendacionId",
+      "value": ""
+    },
+    {
+      "key": "actividadId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Feature: Gestion de recomendaciones",
+      "item": [
+        {
+          "name": "Scenario: Crear una recomendacion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Then el estado es 201\", () => pm.response.to.have.status(201));",
+                  "",
+                  "const r = pm.response.json();",
+                  "pm.test(\"And devuelve los datos creados\", () => {",
+                  "    pm.expect(r).to.include.keys(\"id\", \"titulo\", \"contenido\", \"tipo\", \"creadoEn\");",
+                  "    pm.expect(r.titulo).to.eql(\"Respiracion 4-7-8\");",
+                  "    pm.expect(r.tipo).to.eql(\"CONSEJO\");",
+                  "});",
+                  "pm.collectionVariables.set(\"recomendacionId\", r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recomendaciones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recomendaciones"
+              ]
+            },
+            "description": "Given un titulo, un contenido y el tipo CONSEJO\nWhen envio POST /api/v1/recomendaciones\nThen recibo 201 y la recomendacion creada",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Respiracion 4-7-8\",\n  \"contenido\": \"Practica breve de autocuidado.\",\n  \"tipo\": \"CONSEJO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Scenario: Crear una actividad sugerida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Then el estado es 201\", () => pm.response.to.have.status(201));",
+                  "",
+                  "const r = pm.response.json();",
+                  "pm.test(\"And devuelve los datos creados\", () => {",
+                  "    pm.expect(r).to.include.keys(\"id\", \"titulo\", \"contenido\", \"tipo\", \"creadoEn\");",
+                  "    pm.expect(r.titulo).to.eql(\"Caminata de 10 minutos\");",
+                  "    pm.expect(r.tipo).to.eql(\"ACTIVIDAD\");",
+                  "});",
+                  "pm.collectionVariables.set(\"actividadId\", r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recomendaciones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recomendaciones"
+              ]
+            },
+            "description": "Given un titulo, un contenido y el tipo ACTIVIDAD\nWhen envio POST /api/v1/recomendaciones\nThen recibo 201 y la recomendacion creada",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Caminata de 10 minutos\",\n  \"contenido\": \"Practica breve de autocuidado.\",\n  \"tipo\": \"ACTIVIDAD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Scenario: Consultar por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Then el estado es 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"And el id coincide\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"recomendacionId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recomendaciones/{{recomendacionId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recomendaciones",
+                "{{recomendacionId}}"
+              ]
+            },
+            "description": "Given una recomendacion creada\nWhen la consulto por id\nThen recibo 200 con sus datos"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Feature: Consulta del catalogo",
+      "item": [
+        {
+          "name": "Scenario: Listar todas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Then el estado es 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"And la lista incluye la creada\", () => {",
+                  "    const ids = pm.response.json().map(x => x.id);",
+                  "    pm.expect(ids).to.include(pm.collectionVariables.get(\"recomendacionId\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recomendaciones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recomendaciones"
+              ]
+            },
+            "description": "Given recomendaciones registradas\nWhen listo el catalogo\nThen recibo 200 y la lista las incluye"
+          }
+        },
+        {
+          "name": "Scenario: Filtrar por tipo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Then el estado es 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"And todas son CONSEJO\", () => {",
+                  "    const lista = pm.response.json();",
+                  "    pm.expect(lista).to.be.an(\"array\").that.is.not.empty;",
+                  "    lista.forEach(x => pm.expect(x.tipo.toUpperCase()).to.eql(\"CONSEJO\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recomendaciones?tipo=CONSEJO",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recomendaciones"
+              ],
+              "query": [
+                {
+                  "key": "tipo",
+                  "value": "CONSEJO"
+                }
+              ]
+            },
+            "description": "Given recomendaciones de varios tipos\nWhen filtro por CONSEJO\nThen solo recibo consejos"
+          }
+        },
+        {
+          "name": "Scenario: Listar actividades sugeridas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Then el estado es 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"And solo hay actividades\", () => {",
+                  "    const lista = pm.response.json();",
+                  "    pm.expect(lista).to.be.an(\"array\").that.is.not.empty;",
+                  "    lista.forEach(x => pm.expect(x.tipo).to.eql(\"ACTIVIDAD\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recomendaciones/actividades",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recomendaciones",
+                "actividades"
+              ]
+            },
+            "description": "Given una actividad registrada\nWhen pido las actividades sugeridas\nThen solo recibo actividades"
+          }
+        },
+        {
+          "name": "Scenario: Listar titulos por tipo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Then el estado es 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"And los titulos vienen en mayusculas y sin repetir\", () => {",
+                  "    const t = pm.response.json();",
+                  "    pm.expect(t).to.include(\"RESPIRACION 4-7-8\");",
+                  "    pm.expect(new Set(t).size).to.eql(t.length);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recomendaciones/titulos?tipo=CONSEJO",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recomendaciones",
+                "titulos"
+              ],
+              "query": [
+                {
+                  "key": "tipo",
+                  "value": "CONSEJO"
+                }
+              ]
+            },
+            "description": "Given consejos registrados\nWhen pido sus titulos\nThen llegan en mayusculas y sin duplicados"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Feature: Errores y eliminacion",
+      "item": [
+        {
+          "name": "Scenario: Rechazar titulo vacio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Then el estado es 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"And explica el motivo\", () => pm.expect(pm.response.json().detail).to.include(\"titulo\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recomendaciones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recomendaciones"
+              ]
+            },
+            "description": "Given un titulo vacio\nWhen intento crear\nThen recibo 400",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"\",\n  \"contenido\": \"x\",\n  \"tipo\": \"CONSEJO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Scenario: Eliminar una recomendacion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Then el estado es 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recomendaciones/{{recomendacionId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recomendaciones",
+                "{{recomendacionId}}"
+              ]
+            },
+            "description": "Given una recomendacion existente\nWhen la elimino\nThen recibo 204"
+          }
+        },
+        {
+          "name": "Scenario: Consultar una recomendacion eliminada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Then el estado es 404\", () => pm.response.to.have.status(404));",
+                  "",
+                  "pm.test(\"And informa que no existe\", () => pm.expect(pm.response.json().detail).to.include(\"No existe\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recomendaciones/{{recomendacionId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recomendaciones",
+                "{{recomendacionId}}"
+              ]
+            },
+            "description": "Given una recomendacion eliminada\nWhen la consulto\nThen recibo 404"
+          }
+        }
+      ]
+    }
+  ]
+}
