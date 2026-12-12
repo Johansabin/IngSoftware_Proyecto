@@ -1,0 +1,236 @@
+openapi: 3.0.3
+info:
+  title: MenteEnCasa - BC5 Notificaciones y Recordatorios API
+  version: 1.0.0
+  description: >
+    API REST del Bounded Context 5 (Notificaciones y Recordatorios) de MenteEnCasa.
+    Permite crear, consultar, listar por estudiante, desactivar y eliminar recordatorios
+    de autocuidado asociados únicamente al UUID del estudiante.
+servers:
+  - url: http://localhost:8080
+    description: Servidor local de desarrollo
+tags:
+  - name: Notificaciones
+    description: Gestión de recordatorios programados de autocuidado
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/notificaciones:
+    post:
+      tags:
+        - Notificaciones
+      summary: Crear un recordatorio programado
+      operationId: crearRecordatorio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearRecordatorioRequest'
+            example:
+              estudianteId: 11111111-1111-1111-1111-111111111111
+              mensaje: Registrar estado emocional del dia
+              fechaProgramada: '2027-01-15T18:00:00'
+      responses:
+        '201':
+          description: Recordatorio creado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordatorioResponse'
+        '400':
+          description: Datos de entrada inválidos (mensaje vacío, estudianteId nulo o fecha inválida)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags:
+        - Notificaciones
+      summary: Listar recordatorios de un estudiante
+      operationId: listarRecordatoriosPorEstudiante
+      parameters:
+        - name: estudianteId
+          in: query
+          required: true
+          description: UUID del estudiante
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Lista de recordatorios del estudiante
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RecordatorioResponse'
+        '400':
+          description: Parámetro estudianteId inválido o faltante
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/notificaciones/{id}:
+    get:
+      tags:
+        - Notificaciones
+      summary: Obtener un recordatorio por su identificador
+      operationId: obtenerRecordatorio
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID del recordatorio
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Detalle del recordatorio
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordatorioResponse'
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Recordatorio no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+        - Notificaciones
+      summary: Eliminar un recordatorio
+      operationId: eliminarRecordatorio
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID del recordatorio
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Recordatorio eliminado exitosamente
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Recordatorio no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/notificaciones/{id}/desactivar:
+    patch:
+      tags:
+        - Notificaciones
+      summary: Desactivar un recordatorio activo
+      operationId: desactivarRecordatorio
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID del recordatorio
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Recordatorio desactivado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordatorioResponse'
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Recordatorio no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    CrearRecordatorioRequest:
+      type: object
+      required:
+        - estudianteId
+        - mensaje
+        - fechaProgramada
+      properties:
+        estudianteId:
+          type: string
+          format: uuid
+          description: Identificador único del estudiante
+        mensaje:
+          type: string
+          minLength: 1
+          description: Texto del recordatorio de autocuidado
+        fechaProgramada:
+          type: string
+          format: date-time
+          description: Fecha y hora programada en formato ISO-8601
+    RecordatorioResponse:
+      type: object
+      required:
+        - id
+        - estudianteId
+        - mensaje
+        - fechaProgramada
+        - activo
+      properties:
+        id:
+          type: string
+          format: uuid
+        estudianteId:
+          type: string
+          format: uuid
+        mensaje:
+          type: string
+        fechaProgramada:
+          type: string
+          format: date-time
+        activo:
+          type: boolean
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          example: No se encontró el recordatorio con id

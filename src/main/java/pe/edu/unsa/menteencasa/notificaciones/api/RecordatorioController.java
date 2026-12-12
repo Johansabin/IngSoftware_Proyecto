@@ -21,7 +21,7 @@ import java.util.UUID;
  * API REST del módulo de Notificaciones (recordatorios programados).
  */
 @RestController
-@RequestMapping("/api/notificaciones/recordatorios")
+@RequestMapping("/api/v1/notificaciones")
 public class RecordatorioController {
 
     private final RecordatorioAppService recordatorioAppService;

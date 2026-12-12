@@ -1,0 +1,229 @@
+openapi: 3.0.3
+info:
+  title: MenteEnCasa — API REST Maestra (BC1–BC6)
+  version: 1.0.0
+  description: >
+    Contrato maestro OpenAPI 3.0 consolidado de la aplicación MenteEnCasa.
+    Estado actual: BC5 (Notificaciones) consolidado; listo para integrar las rutas
+    de openapi-bc1.yaml, openapi-bc2.yaml, openapi-bc3.yaml, openapi-bc4.yaml y
+    openapi-bc6.yaml conforme el equipo publique sus contratos individuales.
+servers:
+  - url: http://localhost:8080
+    description: Servidor local de desarrollo
+tags:
+  - name: BC1 - Autenticación
+    description: Login institucional, logout y perfil autenticado (/api/v1/auth) — pendiente de integrar desde openapi-bc1.yaml
+  - name: BC2 - Seguimiento Emocional
+    description: Bitácora diaria, historial y resumen semanal (/api/v1/seguimiento) — pendiente de integrar desde openapi-bc2.yaml
+  - name: BC3 - Soporte Chat
+    description: Chat anónimo de apoyo psicológico (/api/v1/support-chats) — pendiente de integrar desde openapi-bc3.yaml
+  - name: BC4 - Recomendaciones
+    description: Catálogo y filtrado de recursos de bienestar (/api/v1/recomendaciones) — pendiente de integrar desde openapi-bc4.yaml
+  - name: BC5 - Notificaciones
+    description: Gestión de recordatorios programados de autocuidado (/api/v1/notificaciones) — consolidado
+  - name: BC6 - Privacidad
+    description: Políticas de privacidad y consentimientos (/api/v1/privacidad) — pendiente de integrar desde openapi-bc6.yaml
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/notificaciones:
+    post:
+      tags:
+        - BC5 - Notificaciones
+      summary: Crear un recordatorio programado
+      operationId: crearRecordatorio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearRecordatorioRequest'
+      responses:
+        '201':
+          description: Recordatorio creado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordatorioResponse'
+        '400':
+          description: Solicitud inválida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags:
+        - BC5 - Notificaciones
+      summary: Listar recordatorios de un estudiante
+      operationId: listarRecordatoriosPorEstudiante
+      parameters:
+        - name: estudianteId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Lista de recordatorios del estudiante
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RecordatorioResponse'
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/notificaciones/{id}:
+    get:
+      tags:
+        - BC5 - Notificaciones
+      summary: Obtener un recordatorio por ID
+      operationId: obtenerRecordatorio
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Detalle del recordatorio
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordatorioResponse'
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Recordatorio no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+        - BC5 - Notificaciones
+      summary: Eliminar un recordatorio
+      operationId: eliminarRecordatorio
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Recordatorio eliminado exitosamente
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Recordatorio no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/notificaciones/{id}/desactivar:
+    patch:
+      tags:
+        - BC5 - Notificaciones
+      summary: Desactivar un recordatorio activo
+      operationId: desactivarRecordatorio
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Recordatorio desactivado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordatorioResponse'
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Recordatorio no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    CrearRecordatorioRequest:
+      type: object
+      required:
+        - estudianteId
+        - mensaje
+        - fechaProgramada
+      properties:
+        estudianteId:
+          type: string
+          format: uuid
+        mensaje:
+          type: string
+          minLength: 1
+        fechaProgramada:
+          type: string
+          format: date-time
+    RecordatorioResponse:
+      type: object
+      required:
+        - id
+        - estudianteId
+        - mensaje
+        - fechaProgramada
+        - activo
+      properties:
+        id:
+          type: string
+          format: uuid
+        estudianteId:
+          type: string
+          format: uuid
+        mensaje:
+          type: string
+        fechaProgramada:
+          type: string
+          format: date-time
+        activo:
+          type: boolean
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string

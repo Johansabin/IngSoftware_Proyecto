@@ -196,37 +196,37 @@ Feature: Gestión de recordatorios programados (BC5)
 
   Scenario: Crear un recordatorio programado exitosamente
     Given un estudiante "{{estudianteId}}", mensaje "Registrar estado emocional del dia" y fecha futura "2026-12-09T18:00:00"
-    When envía una petición POST a "/api/notificaciones/recordatorios"
+    When envía una petición POST a "/api/v1/notificaciones"
     Then el código de estado HTTP debe ser 201
     And la respuesta JSON debe contener "id", "estudianteId", "mensaje", "fechaProgramada" y "activo" igual a true
     And el cliente guarda "{{recordatorioId}}"
 
   Scenario: Listar recordatorios de un estudiante
     Given que el estudiante "{{estudianteId}}" tiene al menos un recordatorio registrado
-    When envía una petición GET a "/api/notificaciones/recordatorios?estudianteId={{estudianteId}}"
+    When envía una petición GET a "/api/v1/notificaciones?estudianteId={{estudianteId}}"
     Then el código de estado HTTP debe ser 200
     And la respuesta JSON debe ser una lista no vacía donde cada recordatorio pertenece a "{{estudianteId}}"
 
   Scenario: Consultar un recordatorio específico por ID
     Given un recordatorio existente "{{recordatorioId}}"
-    When envía una petición GET a "/api/notificaciones/recordatorios/{{recordatorioId}}"
+    When envía una petición GET a "/api/v1/notificaciones/{{recordatorioId}}"
     Then el código de estado HTTP debe ser 200
     And el campo "id" debe coincidir con "{{recordatorioId}}" y "activo" debe ser true
 
   Scenario: Desactivar un recordatorio activo
     Given un recordatorio activo "{{recordatorioId}}"
-    When envía una petición PATCH a "/api/notificaciones/recordatorios/{{recordatorioId}}/desactivar"
+    When envía una petición PATCH a "/api/v1/notificaciones/{{recordatorioId}}/desactivar"
     Then el código de estado HTTP debe ser 200
     And el campo "activo" debe cambiar a false
 
   Scenario: Eliminar un recordatorio existente
     Given un recordatorio existente "{{recordatorioId}}"
-    When envía una petición DELETE a "/api/notificaciones/recordatorios/{{recordatorioId}}"
+    When envía una petición DELETE a "/api/v1/notificaciones/{{recordatorioId}}"
     Then el código de estado HTTP debe ser 204
 
   Scenario: Rechazar la creación de un recordatorio con mensaje vacío
     Given un payload con "mensaje" vacío ""
-    When envía una petición POST a "/api/notificaciones/recordatorios"
+    When envía una petición POST a "/api/v1/notificaciones"
     Then el código de estado HTTP debe ser 400
 ```
 

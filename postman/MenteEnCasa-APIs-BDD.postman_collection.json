@@ -638,7 +638,7 @@
                   "// =====================================================================",
                   "// BDD Scenario: Crear recordatorio programado exitosamente (BC5)",
                   "// Given un estudiante con UUID valido y datos de recordatorio validos",
-                  "// When  se envia POST /api/notificaciones/recordatorios",
+                  "// When  se envia POST /api/v1/notificaciones",
                   "// Then  el backend crea el recordatorio (201) y retorna contrato valido",
                   "// =====================================================================",
                   "",
@@ -676,7 +676,7 @@
               "raw": "{\n  \"estudianteId\": \"{{estudianteId}}\",\n  \"mensaje\": \"Registrar estado emocional del dia\",\n  \"fechaProgramada\": \"2026-12-09T18:00:00\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/notificaciones/recordatorios",
+              "raw": "{{base_url}}/api/v1/notificaciones",
               "host": ["{{base_url}}"],
               "path": ["api", "notificaciones", "recordatorios"]
             }
@@ -706,7 +706,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/notificaciones/recordatorios?estudianteId={{estudianteId}}",
+              "raw": "{{base_url}}/api/v1/notificaciones?estudianteId={{estudianteId}}",
               "host": ["{{base_url}}"],
               "path": ["api", "notificaciones", "recordatorios"],
               "query": [{ "key": "estudianteId", "value": "{{estudianteId}}" }]
@@ -737,7 +737,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/notificaciones/recordatorios/{{recordatorioId}}",
+              "raw": "{{base_url}}/api/v1/notificaciones/{{recordatorioId}}",
               "host": ["{{base_url}}"],
               "path": ["api", "notificaciones", "recordatorios", "{{recordatorioId}}"]
             }
@@ -765,7 +765,7 @@
             "method": "PATCH",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/notificaciones/recordatorios/{{recordatorioId}}/desactivar",
+              "raw": "{{base_url}}/api/v1/notificaciones/{{recordatorioId}}/desactivar",
               "host": ["{{base_url}}"],
               "path": ["api", "notificaciones", "recordatorios", "{{recordatorioId}}", "desactivar"]
             }
@@ -790,7 +790,7 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/notificaciones/recordatorios/{{recordatorioId}}",
+              "raw": "{{base_url}}/api/v1/notificaciones/{{recordatorioId}}",
               "host": ["{{base_url}}"],
               "path": ["api", "notificaciones", "recordatorios", "{{recordatorioId}}"]
             }
@@ -805,7 +805,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "// Given un payload con mensaje vacio",
-                  "// When se envia POST /api/notificaciones/recordatorios",
+                  "// When se envia POST /api/v1/notificaciones",
                   "// Then el backend rechaza la solicitud con 400 Bad Request",
                   "pm.test('Then el codigo de estado HTTP es 400 Bad Request', function () {",
                   "    pm.response.to.have.status(400);",
@@ -822,7 +822,7 @@
               "raw": "{\n  \"estudianteId\": \"{{estudianteId}}\",\n  \"mensaje\": \"\",\n  \"fechaProgramada\": \"2026-12-09T18:00:00\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/notificaciones/recordatorios",
+              "raw": "{{base_url}}/api/v1/notificaciones",
               "host": ["{{base_url}}"],
               "path": ["api", "notificaciones", "recordatorios"]
             }
