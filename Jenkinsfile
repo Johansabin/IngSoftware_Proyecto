@@ -10,9 +10,14 @@ pipeline {
 
     parameters {
         booleanParam(
-            name: 'RUN_API_TESTS',
+            name: 'RUN_FUNCTIONAL_TESTS',
             defaultValue: true,
-            description: 'Ejecutar pruebas de API BDD con Newman/Postman contra el JAR empaquetado'
+            description: 'Ejecutar pruebas funcionales Selenium contra el SPA en Chromium headless'
+        )
+        booleanParam(
+            name: 'RUN_API_TESTS',
+            defaultValue: false,
+            description: 'Ejecutar pruebas de API BDD con Newman/Postman contra el servidor Spring Boot'
         )
         booleanParam(
             name: 'RUN_PERFORMANCE_TESTS',
@@ -27,7 +32,6 @@ pipeline {
     }
 
     triggers {
-        // Respaldo automatico ante nuevos commits cuando no se usa webhook directo de GitHub
         pollSCM('H/5 * * * *')
     }
 
@@ -47,26 +51,22 @@ pipeline {
 
         stage('Verify Environment') {
             steps {
-                // Verifica que el agente cuente con Maven y JDK 21 antes de iniciar el build
                 sh 'mvn -v | head -n 1 && java -version 2>&1 | head -n 1'
             }
         }
 
         stage('Compile') {
             steps {
-                // Limpia target/ y compila codigo fuente y clases de prueba sin ejecutar tests
                 sh 'mvn -B clean test-compile'
             }
         }
 
         stage('Unit Tests') {
             steps {
-                // Ejecuta exclusivamente las pruebas unitarias y de controladores (JUnit 5 + Mockito)
-                sh 'mvn -B test'
+                sh 'mvn -B test -DexcludedGroups=functional'
             }
             post {
                 always {
-                    // Publica los resultados de JUnit asociados directamente a esta fase
                     junit testResults: 'target/surefire-reports/*.xml', allowEmptyResults: true
                 }
             }
@@ -74,26 +74,14 @@ pipeline {
 
         stage('Coverage Report') {
             steps {
-                // Genera y verifica el reporte XML de cobertura JaCoCo para SonarQube
                 sh 'mvn -B jacoco:report'
                 sh 'test -f target/site/jacoco/jacoco.xml'
             }
         }
 
-        stage('Package') {
+        stage('Build Executable JAR') {
             steps {
-                // Empaqueta el JAR ejecutable de Spring Boot sin repetir pruebas unitarias
                 sh 'mvn -B package -DskipTests'
-            }
-        }
-
-        stage('Archive Artifact') {
-            steps {
-                // Archiva el JAR ejecutable antes de Sonar para conservarlo aunque falle el analisis
-                archiveArtifacts artifacts: 'target/menteencasa*.jar',
-                                 excludes: '**/*.original',
-                                 fingerprint: true,
-                                 allowEmptyArchive: false
             }
         }
 
@@ -103,14 +91,55 @@ pipeline {
                     try {
                         withCredentials([string(credentialsId: 'sonar-token',
                                                 variable: 'SONAR_TOKEN')]) {
-                            // Comillas simples para evitar que Groovy interpole o exponga el token
                             sh 'mvn -B sonar:sonar -Dsonar.token=${SONAR_TOKEN}'
                         }
                     } catch (err) {
                         currentBuild.result = 'FAILURE'
-                        error("Fallo en el analisis de SonarQube (la compilacion y los tests si pasaron): ${err.message}")
+                        error("Fallo en el analisis de SonarQube: ${err.message}")
                     }
                 }
+            }
+        }
+
+        stage('Functional Tests (Selenium)') {
+            when {
+                expression { params.RUN_FUNCTIONAL_TESTS }
+            }
+            steps {
+                sh 'mvn -B test -Dgroups=functional'
+            }
+            post {
+                always {
+                    junit testResults: 'target/surefire-reports/*SeleniumTest.xml', allowEmptyResults: true
+                }
+            }
+        }
+
+        stage('Start Application') {
+            when {
+                expression { params.RUN_API_TESTS || params.RUN_PERFORMANCE_TESTS || params.RUN_SECURITY_TESTS }
+            }
+            steps {
+                sh '''#!/usr/bin/env bash
+                set -euo pipefail
+
+                JAR_FILE=$(ls target/menteencasa-*.jar | grep -v '\\.original$' | head -n 1)
+                mkdir -p target/runtime
+                nohup java -jar "$JAR_FILE" --server.port=8080 > target/runtime/app.log 2>&1 &
+                echo $! > target/runtime/app.pid
+
+                for i in $(seq 1 30); do
+                    if curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/v1/notificaciones | grep -qE "^[234][0-9]{2}$"; then
+                        echo "[Start Application] Servidor Spring Boot listo en http://localhost:8080"
+                        exit 0
+                    fi
+                    sleep 1
+                done
+
+                echo "[Start Application] La aplicacion no respondio en 30s:"
+                tail -n 40 target/runtime/app.log || true
+                exit 1
+                '''
             }
         }
 
@@ -125,49 +154,20 @@ pipeline {
                 COLLECTION="postman/MenteEnCasa-APIs-BDD.postman_collection.json"
                 ENVIRONMENT="postman/MenteEnCasa-Local.postman_environment.json"
 
-                if [ ! -f "$COLLECTION" ]; then
-                    echo "[API Tests] Coleccion Postman no encontrada ($COLLECTION). Etapa omitida."
-                    exit 0
-                fi
-
                 if command -v newman >/dev/null 2>&1; then
                     NEWMAN_CMD="newman"
                 elif command -v npx >/dev/null 2>&1; then
                     NEWMAN_CMD="npx --yes newman"
                 else
-                    echo "[API Tests] Ni newman ni npx estan disponibles en el agente. Instala Node.js/newman para ejecutar esta etapa."
-                    exit 0
-                fi
-
-                JAR_FILE=$(ls target/menteencasa-*.jar | grep -v '\\.original$' | head -n 1)
-                mkdir -p target/newman-reports
-
-                java -jar "$JAR_FILE" --server.port=8080 > target/newman-reports/app.log 2>&1 &
-                APP_PID=$!
-                trap 'kill "$APP_PID" 2>/dev/null || true' EXIT
-
-                echo "[API Tests] Esperando arranque de Spring Boot en http://localhost:8080 ..."
-                READY=0
-                for i in $(seq 1 30); do
-                    if curl -sf http://localhost:8080/api/v1/notificaciones >/dev/null 2>&1 || \
-                       curl -sf http://localhost:8080/api/v1/recomendaciones >/dev/null 2>&1 || \
-                       curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/ | grep -qE "^[234][0-9]{2}$"; then
-                        READY=1
-                        break
-                    fi
-                    sleep 1
-                done
-
-                if [ "$READY" -ne 1 ]; then
-                    echo "[API Tests] La aplicacion no respondio en 30s. Log:"
-                    tail -n 50 target/newman-reports/app.log || true
+                    echo "[API Tests] Instala newman o Node.js/npx en el agente para ejecutar esta etapa."
                     exit 1
                 fi
 
+                mkdir -p target/newman-reports
                 if [ -f "$ENVIRONMENT" ]; then
-                    $NEWMAN_CMD run "$COLLECTION" -e "$ENVIRONMENT" --reporters cli,junit --reporter-junit-export target/newman-reports/api-results.xml || true
+                    $NEWMAN_CMD run "$COLLECTION" -e "$ENVIRONMENT" --reporters cli,junit --reporter-junit-export target/newman-reports/api-results.xml
                 else
-                    $NEWMAN_CMD run "$COLLECTION" --reporters cli,junit --reporter-junit-export target/newman-reports/api-results.xml || true
+                    $NEWMAN_CMD run "$COLLECTION" --reporters cli,junit --reporter-junit-export target/newman-reports/api-results.xml
                 fi
                 '''
             }
@@ -188,28 +188,16 @@ pipeline {
                 set -euo pipefail
 
                 if ! command -v jmeter >/dev/null 2>&1; then
-                    echo "[Performance] jmeter no esta instalado en el agente. Etapa omitida."
-                    exit 0
+                    echo "[Performance] jmeter no esta instalado en el agente."
+                    exit 1
                 fi
 
-                JMX_FILE=""
+                JMX_FILE="tests-automatizados/bc1-autenticacion-jmeter.jmx"
                 if [ -f "performance-tests/MenteEnCasa_Performance.jmx" ]; then
                     JMX_FILE="performance-tests/MenteEnCasa_Performance.jmx"
-                elif [ -f "tests-automatizados/bc1-autenticacion-jmeter.jmx" ]; then
-                    JMX_FILE="tests-automatizados/bc1-autenticacion-jmeter.jmx"
-                else
-                    echo "[Performance] No se encontro ningun plan .jmx en el repositorio."
-                    exit 0
                 fi
 
-                JAR_FILE=$(ls target/menteencasa-*.jar | grep -v '\\.original$' | head -n 1)
                 mkdir -p target/jmeter-reports
-
-                java -jar "$JAR_FILE" --server.port=8080 > target/jmeter-reports/app.log 2>&1 &
-                APP_PID=$!
-                trap 'kill "$APP_PID" 2>/dev/null || true' EXIT
-
-                sleep 8
                 jmeter -n -t "$JMX_FILE" -l target/jmeter-reports/results.jtl -e -o target/jmeter-reports/html
                 '''
             }
@@ -229,19 +217,12 @@ pipeline {
                 set -euo pipefail
 
                 if ! command -v zap-baseline.py >/dev/null 2>&1; then
-                    echo "[Security] zap-baseline.py no esta instalado en el agente. Etapa omitida."
-                    exit 0
+                    echo "[Security] zap-baseline.py no esta instalado en el agente."
+                    exit 1
                 fi
 
-                JAR_FILE=$(ls target/menteencasa-*.jar | grep -v '\\.original$' | head -n 1)
                 mkdir -p target/zap-reports
-
-                java -jar "$JAR_FILE" --server.port=8080 > target/zap-reports/app.log 2>&1 &
-                APP_PID=$!
-                trap 'kill "$APP_PID" 2>/dev/null || true' EXIT
-
-                sleep 8
-                zap-baseline.py -t http://localhost:8080 -r target/zap-reports/zap-baseline.html || true
+                zap-baseline.py -t http://localhost:8080 -r target/zap-reports/zap-baseline.html
                 '''
             }
             post {
@@ -253,11 +234,19 @@ pipeline {
     }
 
     post {
+        always {
+            sh '''
+            if [ -f target/runtime/app.pid ]; then
+                kill "$(cat target/runtime/app.pid)" 2>/dev/null || true
+                rm -f target/runtime/app.pid
+            fi
+            '''
+        }
         success {
             echo "Pipeline completado en verde para commit ${env.SHORT_COMMIT}."
         }
         failure {
-            echo "Pipeline fallido en commit ${env.SHORT_COMMIT}. Revisa la fase fallida en Stage View."
+            echo "Pipeline fallido en commit ${env.SHORT_COMMIT}. Revisa la etapa fallida en Stage View."
         }
     }
 }
