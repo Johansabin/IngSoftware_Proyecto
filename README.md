@@ -69,9 +69,9 @@ El sistema se organiza en seis **Bounded Contexts** (DDD) independientes que se 
 | Módulo / Bounded Context | Paquete base | Entidades, Agregados y VOs clave |
 |---|---|---|
 | **Común** | `pe.edu.unsa.menteencasa.comun` | `DatosAuditoria` (clase compartida unificada) |
-| **BC1 – Autenticación** | `domain.BC1_Autenticacion` *(en migración a `pe.edu.unsa.menteencasa.autenticacion`)* | `Sesion`, `CredencialesInstitucionales`, `SesionFactory`, `AutenticacionService` |
+| **BC1 – Autenticación** | `pe.edu.unsa.menteencasa.autenticacion` | `Sesion`, `CredencialesInstitucionales`, `SesionFactory`, `HmacJwtTokenProvider`, `JwtAuthenticationFilter` |
 | **BC2 – Seguimiento Emocional** | `pe.edu.unsa.menteencasa.seguimiento` | `BitacoraEmocional`, `Emocion`, `EscalaEmocional`, `CategoriaEmocional`, `ResumenSemanal`, `AnalisisEmocionalService` |
-| **BC3 – Soporte Chat** | `pe.edu.unsa.menteencasa.soportechat` *(rama `refactor/bc3-soportechat`)* | `ChatSession`, `Message`, `AnonymousPseudonym`, `ChatSessionStatus`, `SenderRole` |
+| **BC3 – Soporte Chat** | `pe.edu.unsa.menteencasa.soportechat` | `ChatSession`, `Message`, `AnonymousPseudonym`, `ChatSessionStatus`, `SenderRole` |
 | **BC4 – Recomendaciones** | `pe.edu.unsa.menteencasa.recomendaciones` | `Recomendacion`, `TiposRecomendacion`, `RecomendacionFactory`, `RecomendacionService` |
 | **BC5 – Notificaciones** | `pe.edu.unsa.menteencasa.notificaciones` | `Recordatorio`, `RecordatorioRepository` |
 | **BC6 – Privacidad y Seguridad** | `pe.edu.unsa.menteencasa.privacidad` | `PoliticaPrivacidad`, `Consentimiento`, `PoliticaPrivacidadRepository` |
@@ -88,7 +88,8 @@ El proyecto evoluciona de una arquitectura monolítica por capas hacia un **Mono
 
 ```text
 src/main/java/pe/edu/unsa/menteencasa/
-├── comun/                    # Objetos transversales compartidos (DatosAuditoria)
+├── comun/                    # Objetos transversales compartidos (DatosAuditoria, CorsConfig)
+├── autenticacion/            # BC1 (api + JWT filter, application, domain, infrastructure)
 ├── seguimiento/              # BC2 (api, application, domain, infrastructure)
 ├── soportechat/              # BC3 (api, application, domain, infrastructure)
 ├── recomendaciones/          # BC4 (api, application, domain, infrastructure)
@@ -117,13 +118,14 @@ Flujo de dependencias: `api → application → domain ← infrastructure`.
 Todos los servicios REST exponen contratos JSON bajo el prefijo `/api/v1/**`, documentados bajo el estándar **OpenAPI 3.0.3** en [`docs/openapi/`](docs/openapi/) y validables en [Swagger Editor](https://editor.swagger.io/).
 
 - Contrato maestro consolidado: [`docs/openapi/openapi.yaml`](docs/openapi/openapi.yaml)
-- Contratos individuales: [`openapi-bc2.yaml`](docs/openapi/openapi-bc2.yaml), [`openapi-bc4.yaml`](docs/openapi/openapi-bc4.yaml), [`openapi-bc5.yaml`](docs/openapi/openapi-bc5.yaml), [`openapi-bc6.yaml`](docs/openapi/openapi-bc6.yaml) *(BC3 en `refactor/bc3-soportechat`; BC1 pendiente de publicación)*.
+- Contratos individuales: [`openapi-bc1.yaml`](docs/openapi/openapi-bc1.yaml), [`openapi-bc2.yaml`](docs/openapi/openapi-bc2.yaml), [`openapi-bc3.yaml`](docs/openapi/openapi-bc3.yaml), [`openapi-bc4.yaml`](docs/openapi/openapi-bc4.yaml), [`openapi-bc5.yaml`](docs/openapi/openapi-bc5.yaml), [`openapi-bc6.yaml`](docs/openapi/openapi-bc6.yaml).
 
-### BC1 — Autenticación (`/api/v1/auth`)
-**Propósito:** Validar credenciales institucionales y gestionar el ciclo de vida de la sesión del estudiante.
-- `POST /api/v1/auth/login` — Body JSON (`codigoUniversitario`, `contrasena`, `ipOrigen`). Retorna la sesión autenticada (`200`), credenciales inválidas (`401`) o error de validación (`400`).
-- `POST /api/v1/auth/logout` — Body JSON (`sessionId`). Cierra una sesión activa (`200` / `404`).
-- **Modelos clave:** `Sesion`, `CredencialesInstitucionales`, `LoginRequest`, `LogoutRequest`.
+### BC1 — Autenticación JWT (`/api/v1/auth`)
+**Propósito:** Validar credenciales institucionales, emitir tokens JWT HS256 (`Authorization: Bearer <token>`) y proteger los endpoints `/api/v1/**`.
+- `POST /api/v1/auth/login` — Body JSON (`codigoUniversitario`, `contrasena`, `ipOrigen`). Emite el token JWT Bearer (`200`), rechaza credenciales inválidas (`401`) o formato inválido (`400`).
+- `GET /api/v1/auth/me` — Header `Authorization: Bearer <token>`. Retorna los claims del estudiante autenticado (`200` / `401`).
+- `POST /api/v1/auth/logout` — Header `Authorization: Bearer <token>`. Revoca el token JWT y cierra la sesión (`200` / `401`).
+- **Modelos clave:** `Sesion`, `CredencialesInstitucionales`, `JwtClaims`, `HmacJwtTokenProvider`, `JwtAuthenticationFilter`.
 
 ### BC2 — Seguimiento Emocional (`/api/v1/seguimiento`)
 **Propósito:** Registrar emociones diarias, consultar el historial y calcular métricas semanales de bienestar.

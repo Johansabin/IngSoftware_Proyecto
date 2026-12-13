@@ -2,34 +2,536 @@ openapi: 3.0.3
 info:
   title: MenteEnCasa — API REST Maestra (BC1–BC6)
   version: 1.0.0
-  description: >
-    Contrato maestro OpenAPI 3.0 consolidado de la aplicación MenteEnCasa.
-    Estado actual: BC5 (Notificaciones) consolidado; listo para integrar las rutas
-    de openapi-bc1.yaml, openapi-bc2.yaml, openapi-bc3.yaml, openapi-bc4.yaml y
-    openapi-bc6.yaml conforme el equipo publique sus contratos individuales.
+  description: Contrato maestro OpenAPI 3.0.3 consolidado de los seis Bounded Contexts de MenteEnCasa (BC1 Autenticación JWT,
+    BC2 Seguimiento Emocional, BC3 Soporte Chat, BC4 Recomendaciones, BC5 Notificaciones y BC6 Privacidad).
 servers:
-  - url: http://localhost:8080
-    description: Servidor local de desarrollo
+- url: http://localhost:8080
+  description: Servidor local de desarrollo
 tags:
-  - name: BC1 - Autenticación
-    description: Login institucional, logout y perfil autenticado (/api/v1/auth) — pendiente de integrar desde openapi-bc1.yaml
-  - name: BC2 - Seguimiento Emocional
-    description: Bitácora diaria, historial y resumen semanal (/api/v1/seguimiento) — pendiente de integrar desde openapi-bc2.yaml
-  - name: BC3 - Soporte Chat
-    description: Chat anónimo de apoyo psicológico (/api/v1/support-chats) — pendiente de integrar desde openapi-bc3.yaml
-  - name: BC4 - Recomendaciones
-    description: Catálogo y filtrado de recursos de bienestar (/api/v1/recomendaciones) — pendiente de integrar desde openapi-bc4.yaml
-  - name: BC5 - Notificaciones
-    description: Gestión de recordatorios programados de autocuidado (/api/v1/notificaciones) — consolidado
-  - name: BC6 - Privacidad
-    description: Políticas de privacidad y consentimientos (/api/v1/privacidad) — pendiente de integrar desde openapi-bc6.yaml
+- name: BC1 - Autenticación
+  description: Login institucional, perfil autenticado y logout con JWT (/api/v1/auth)
+- name: BC2 - Seguimiento Emocional
+  description: Bitácora diaria, historial, resumen semanal y patrones de estrés (/api/v1/seguimiento)
+- name: BC3 - Soporte Chat
+  description: Chat anónimo de apoyo psicológico (/api/v1/support-chats)
+- name: BC4 - Recomendaciones
+  description: Catálogo y filtrado de recursos de bienestar (/api/v1/recomendaciones)
+- name: BC5 - Notificaciones
+  description: Gestión de recordatorios programados de autocuidado (/api/v1/notificaciones)
+- name: BC6 - Privacidad
+  description: Políticas de privacidad vigentes y consentimientos (/api/v1/privacidad)
 security:
-  - bearerAuth: []
+- bearerAuth: []
 paths:
+  /api/v1/auth/login:
+    post:
+      summary: Iniciar sesión institucional y obtener token JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - codigoUniversitario
+              - contrasena
+              properties:
+                codigoUniversitario:
+                  type: string
+                  pattern: ^\d{8}$
+                  example: '20214567'
+                contrasena:
+                  type: string
+                  format: password
+                  example: Password123*
+                ipOrigen:
+                  type: string
+                  example: 127.0.0.1
+      responses:
+        '200':
+          description: Token JWT Bearer emitido
+        '400':
+          description: Código universitario inválido
+        '401':
+          description: Credenciales inválidas
+      tags:
+      - BC1 - Autenticación
+  /api/v1/auth/me:
+    get:
+      summary: Consultar estudiante autenticado mediante JWT
+      responses:
+        '200':
+          description: Claims JWT verificados
+        '401':
+          description: Token ausente
+          expirado o revocado: null
+      tags:
+      - BC1 - Autenticación
+  /api/v1/auth/logout:
+    post:
+      summary: Cerrar sesión e invalidar el token JWT actual
+      responses:
+        '200':
+          description: Sesión cerrada
+        '401':
+          description: Token ausente o inválido
+      tags:
+      - BC1 - Autenticación
+  /api/v1/seguimiento/{estudianteId}/emociones:
+    post:
+      tags:
+      - BC2 - Seguimiento Emocional
+      summary: Registrar una emoción en la bitácora del estudiante
+      description: 'Registra una nueva emoción en la bitácora del estudiante indicado por UUID. Si el estudiante aún no tiene
+        bitácora, se crea automáticamente. El tipo de emoción se normaliza a minúsculas y sin espacios extremos.
+
+        '
+      operationId: registrarEmocion
+      parameters:
+      - $ref: '#/components/parameters/EstudianteIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrarEmocionHttpRequest'
+            example:
+              fecha: '2026-11-02'
+              tipo: estres
+              valorEscala: 8
+              descripcion: Carga academica alta por examenes parciales
+      responses:
+        '201':
+          description: Emoción registrada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmocionResponse'
+        '400':
+          description: Datos de entrada inválidos (escala fuera de 1..10, tipo vacío o campos obligatorios nulos)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/seguimiento/{estudianteId}/resumen-semanal:
+    get:
+      tags:
+      - BC2 - Seguimiento Emocional
+      summary: Consultar el resumen semanal de un estudiante
+      description: 'Calcula y devuelve el resumen semanal (promedio de intensidad, días de paz y fecha de inicio de semana
+        normalizada al lunes) correspondiente a la semana que contiene la fecha enviada en el parámetro `semana`.
+
+        '
+      operationId: obtenerResumenSemanal
+      parameters:
+      - $ref: '#/components/parameters/EstudianteIdPath'
+      - name: semana
+        in: query
+        required: true
+        description: Cualquier fecha dentro de la semana a consultar (ISO-8601 YYYY-MM-DD)
+        schema:
+          type: string
+          format: date
+          example: '2026-11-04'
+      responses:
+        '200':
+          description: Resumen semanal calculado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumenSemanalResponse'
+        '400':
+          description: Parámetros inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: El estudiante no posee una bitácora emocional registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/seguimiento/{estudianteId}/historial:
+    get:
+      tags:
+      - BC2 - Seguimiento Emocional
+      summary: Consultar el historial emocional de un estudiante
+      description: 'Devuelve todos los registros emocionales del estudiante (lista vacía si no tiene bitácora). Opcionalmente
+        permite filtrar por un rango inclusivo enviando ambos parámetros `desde` y `hasta`.
+
+        '
+      operationId: obtenerHistorial
+      parameters:
+      - $ref: '#/components/parameters/EstudianteIdPath'
+      - name: desde
+        in: query
+        required: false
+        description: Fecha inicial del rango inclusivo (debe enviarse junto con `hasta`)
+        schema:
+          type: string
+          format: date
+          example: '2026-11-02'
+      - name: hasta
+        in: query
+        required: false
+        description: Fecha final del rango inclusivo (debe enviarse junto con `desde`)
+        schema:
+          type: string
+          format: date
+          example: '2026-11-08'
+      responses:
+        '200':
+          description: Lista de registros emocionales del estudiante
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EmocionResponse'
+        '400':
+          description: Rango de fechas incompleto o invertido (`desde` posterior a `hasta`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/seguimiento/{estudianteId}/patrones-estres:
+    get:
+      tags:
+      - BC2 - Seguimiento Emocional
+      summary: Detectar patrones de estrés sostenido
+      description: 'Analiza los registros de la bitácora del estudiante y retorna los tipos de emoción normalizados que presentan
+        al menos 3 registros con escala alta (8 a 10).
+
+        '
+      operationId: detectarPatronesDeEstres
+      parameters:
+      - $ref: '#/components/parameters/EstudianteIdPath'
+      responses:
+        '200':
+          description: Lista ordenada de tipos de emoción con patrón de estrés sostenido
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                example:
+                - estres
+        '404':
+          description: El estudiante no posee una bitácora emocional registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/support-chats:
+    post:
+      tags:
+      - BC3 - Soporte Chat
+      summary: Iniciar una nueva sesión de chat anónimo
+      operationId: startChat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartChatHttpRequest'
+            example:
+              psychologistId: 22222222-2222-2222-2222-222222222222
+      responses:
+        '201':
+          description: Sesión de chat creada exitosamente con seudónimo anónimo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSessionResponse'
+        '400':
+          description: Identificador de psicólogo ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/support-chats/{chatId}:
+    get:
+      tags:
+      - BC3 - Soporte Chat
+      summary: Consultar el detalle de una sesión de chat por ID
+      operationId: getChat
+      parameters:
+      - name: chatId
+        in: path
+        required: true
+        description: UUID de la sesión de chat
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Detalle de la sesión de chat y sus mensajes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSessionResponse'
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Sesión de chat no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/support-chats/{chatId}/messages:
+    post:
+      tags:
+      - BC3 - Soporte Chat
+      summary: Enviar un mensaje dentro de una sesión de chat activa
+      operationId: sendMessage
+      parameters:
+      - name: chatId
+        in: path
+        required: true
+        description: UUID de la sesión de chat
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageHttpRequest'
+            example:
+              content: Hola, necesito apoyo con mi estrés académico.
+              senderRole: STUDENT
+      responses:
+        '200':
+          description: Mensaje enviado y sesión actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSessionResponse'
+        '400':
+          description: Contenido inválido, rol nulo o sesión cerrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Sesión de chat no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/support-chats/{chatId}/close:
+    post:
+      tags:
+      - BC3 - Soporte Chat
+      summary: Cerrar una sesión de chat activa
+      operationId: closeChat
+      parameters:
+      - name: chatId
+        in: path
+        required: true
+        description: UUID de la sesión de chat
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Sesión de chat cerrada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSessionResponse'
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Sesión de chat no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/support-chats/psychologists/{psychologistId}/active:
+    get:
+      tags:
+      - BC3 - Soporte Chat
+      summary: Listar sesiones activas asignadas a un psicólogo
+      operationId: getActiveChatsByPsychologist
+      parameters:
+      - name: psychologistId
+        in: path
+        required: true
+        description: UUID del psicólogo
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Lista de sesiones activas del psicólogo
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChatSessionResponse'
+        '400':
+          description: Identificador de psicólogo inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/recomendaciones:
+    get:
+      tags:
+      - BC4 - Recomendaciones
+      summary: Listar recomendaciones, con filtro opcional por tipo
+      operationId: listarRecomendaciones
+      parameters:
+      - name: tipo
+        in: query
+        required: false
+        description: No distingue mayusculas. Si se omite, devuelve todas.
+        schema:
+          type: string
+          example: CONSEJO
+      responses:
+        '200':
+          description: Lista de recomendaciones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Recomendacion'
+    post:
+      tags:
+      - BC4 - Recomendaciones
+      summary: Crear una recomendacion
+      operationId: crearRecomendacion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearRecomendacion'
+      responses:
+        '201':
+          description: Recomendacion creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recomendacion'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+  /api/v1/recomendaciones/actividades:
+    get:
+      tags:
+      - BC4 - Recomendaciones
+      summary: Actividades sugeridas, ordenadas por titulo
+      operationId: listarActividadesSugeridas
+      responses:
+        '200':
+          description: Recomendaciones de tipo ACTIVIDAD
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Recomendacion'
+  /api/v1/recomendaciones/titulos:
+    get:
+      tags:
+      - BC4 - Recomendaciones
+      summary: Titulos de un tipo, en mayusculas y sin duplicados
+      operationId: listarTitulosPorTipo
+      parameters:
+      - name: tipo
+        in: query
+        required: true
+        schema:
+          type: string
+          example: CONSEJO
+      responses:
+        '200':
+          description: Lista de titulos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+  /api/v1/recomendaciones/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      tags:
+      - BC4 - Recomendaciones
+      summary: Consultar una recomendacion
+      operationId: obtenerRecomendacion
+      responses:
+        '200':
+          description: Recomendacion encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recomendacion'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '404':
+          description: No existe la recomendacion
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags:
+      - BC4 - Recomendaciones
+      summary: Eliminar una recomendacion
+      description: Idempotente. Responde 204 aunque el id no exista.
+      operationId: eliminarRecomendacion
+      responses:
+        '204':
+          description: Eliminada
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
   /api/v1/notificaciones:
     post:
       tags:
-        - BC5 - Notificaciones
+      - BC5 - Notificaciones
       summary: Crear un recordatorio programado
       operationId: crearRecordatorio
       requestBody:
@@ -38,6 +540,10 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CrearRecordatorioRequest'
+            example:
+              estudianteId: 11111111-1111-1111-1111-111111111111
+              mensaje: Registrar estado emocional del dia
+              fechaProgramada: '2027-01-15T18:00:00'
       responses:
         '201':
           description: Recordatorio creado exitosamente
@@ -46,7 +552,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/RecordatorioResponse'
         '400':
-          description: Solicitud inválida
+          description: Datos de entrada inválidos (mensaje vacío, estudianteId nulo o fecha inválida)
           content:
             application/json:
               schema:
@@ -59,16 +565,17 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
     get:
       tags:
-        - BC5 - Notificaciones
+      - BC5 - Notificaciones
       summary: Listar recordatorios de un estudiante
       operationId: listarRecordatoriosPorEstudiante
       parameters:
-        - name: estudianteId
-          in: query
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: estudianteId
+        in: query
+        required: true
+        description: UUID del estudiante
+        schema:
+          type: string
+          format: uuid
       responses:
         '200':
           description: Lista de recordatorios del estudiante
@@ -78,6 +585,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/RecordatorioResponse'
+        '400':
+          description: Parámetro estudianteId inválido o faltante
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '401':
           description: Token JWT ausente o inválido
           content:
@@ -87,16 +600,17 @@ paths:
   /api/v1/notificaciones/{id}:
     get:
       tags:
-        - BC5 - Notificaciones
-      summary: Obtener un recordatorio por ID
+      - BC5 - Notificaciones
+      summary: Obtener un recordatorio por su identificador
       operationId: obtenerRecordatorio
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        description: UUID del recordatorio
+        schema:
+          type: string
+          format: uuid
       responses:
         '200':
           description: Detalle del recordatorio
@@ -118,16 +632,17 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
     delete:
       tags:
-        - BC5 - Notificaciones
+      - BC5 - Notificaciones
       summary: Eliminar un recordatorio
       operationId: eliminarRecordatorio
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        description: UUID del recordatorio
+        schema:
+          type: string
+          format: uuid
       responses:
         '204':
           description: Recordatorio eliminado exitosamente
@@ -146,16 +661,17 @@ paths:
   /api/v1/notificaciones/{id}/desactivar:
     patch:
       tags:
-        - BC5 - Notificaciones
+      - BC5 - Notificaciones
       summary: Desactivar un recordatorio activo
       operationId: desactivarRecordatorio
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        description: UUID del recordatorio
+        schema:
+          type: string
+          format: uuid
       responses:
         '200':
           description: Recordatorio desactivado exitosamente
@@ -175,6 +691,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/privacidad/politica-vigente:
+    get:
+      tags:
+      - BC6 - Privacidad
+      summary: Consultar la politica vigente
+      operationId: obtenerPoliticaVigente
+      responses:
+        '200':
+          description: Politica vigente, sin los consentimientos registrados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Politica'
+        '404':
+          $ref: '#/components/responses/SinPolitica'
+  /api/v1/privacidad/consentimientos:
+    post:
+      tags:
+      - BC6 - Privacidad
+      summary: Aceptar o rechazar la politica vigente
+      description: El ultimo consentimiento de un estudiante es el que vale.
+      operationId: registrarConsentimiento
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Consentimiento'
+      responses:
+        '201':
+          description: Consentimiento registrado (sin cuerpo)
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '404':
+          $ref: '#/components/responses/SinPolitica'
 components:
   securitySchemes:
     bearerAuth:
@@ -182,30 +733,266 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    RegistrarEmocionHttpRequest:
+      type: object
+      required:
+      - fecha
+      - tipo
+      - valorEscala
+      properties:
+        fecha:
+          type: string
+          format: date
+          description: Fecha del registro emocional (YYYY-MM-DD)
+          example: '2026-11-02'
+        tipo:
+          type: string
+          minLength: 1
+          description: Tipo de emoción reportada (se normaliza en minúsculas)
+          example: estres
+        valorEscala:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: Intensidad emocional en la escala de 1 a 10
+          example: 8
+        descripcion:
+          type: string
+          nullable: true
+          description: Nota opcional libre del estudiante
+          example: Carga academica alta por examenes parciales
+    EmocionResponse:
+      type: object
+      required:
+      - id
+      - fecha
+      - tipo
+      - valorEscala
+      - categoria
+      - indicaEstres
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        fecha:
+          type: string
+          format: date
+          example: '2026-11-02'
+        tipo:
+          type: string
+          example: estres
+        valorEscala:
+          type: integer
+          minimum: 1
+          maximum: 10
+          example: 8
+        categoria:
+          type: string
+          enum:
+          - BAJO
+          - MEDIO
+          - ALTO
+          example: ALTO
+        descripcion:
+          type: string
+          nullable: true
+          example: Carga academica alta por examenes parciales
+        indicaEstres:
+          type: boolean
+          example: true
+    ResumenSemanalResponse:
+      type: object
+      required:
+      - semanaInicio
+      - promedioEstres
+      - diasDePaz
+      properties:
+        semanaInicio:
+          type: string
+          format: date
+          description: Fecha del lunes correspondiente a la semana analizada
+          example: '2026-11-02'
+        promedioEstres:
+          type: number
+          format: double
+          minimum: 0
+          description: Promedio de intensidad emocional de los registros de la semana
+          example: 5.0
+        diasDePaz:
+          type: integer
+          minimum: 0
+          description: Cantidad de registros de la semana que no indican estrés alto
+          example: 1
+    ErrorResponse:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: string
+          example: No se encontró el recordatorio con id
+    StartChatHttpRequest:
+      type: object
+      required:
+      - psychologistId
+      properties:
+        psychologistId:
+          type: string
+          format: uuid
+          description: Identificador único del psicólogo asignado
+    SendMessageHttpRequest:
+      type: object
+      required:
+      - content
+      - senderRole
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: Contenido del mensaje
+        senderRole:
+          type: string
+          enum:
+          - STUDENT
+          - PSYCHOLOGIST
+          description: Rol del remitente del mensaje
+    MessageResponse:
+      type: object
+      required:
+      - id
+      - content
+      - senderRole
+      - sentAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        content:
+          type: string
+        senderRole:
+          type: string
+          enum:
+          - STUDENT
+          - PSYCHOLOGIST
+        sentAt:
+          type: string
+          format: date-time
+    ChatSessionResponse:
+      type: object
+      required:
+      - id
+      - studentPseudonym
+      - psychologistId
+      - status
+      - messages
+      properties:
+        id:
+          type: string
+          format: uuid
+        studentPseudonym:
+          type: string
+          example: estudiante-a1b2c3d4
+        psychologistId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - CLOSED
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageResponse'
+    CrearRecomendacion:
+      type: object
+      required:
+      - titulo
+      - contenido
+      - tipo
+      properties:
+        titulo:
+          type: string
+          minLength: 1
+          example: Respiracion 4-7-8
+        contenido:
+          type: string
+          minLength: 1
+          example: Practica breve de autocuidado.
+        tipo:
+          type: string
+          minLength: 1
+          example: CONSEJO
+    Recomendacion:
+      type: object
+      required:
+      - id
+      - titulo
+      - contenido
+      - tipo
+      - creadoEn
+      properties:
+        id:
+          type: string
+          format: uuid
+        titulo:
+          type: string
+        contenido:
+          type: string
+        tipo:
+          type: string
+        creadoEn:
+          type: string
+          description: Fecha y hora en UTC, sin sufijo de zona.
+          example: '2026-12-11T22:00:00'
+    Error:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        timestamp:
+          type: string
+        error:
+          type: string
+        path:
+          type: string
     CrearRecordatorioRequest:
       type: object
       required:
-        - estudianteId
-        - mensaje
-        - fechaProgramada
+      - estudianteId
+      - mensaje
+      - fechaProgramada
       properties:
         estudianteId:
           type: string
           format: uuid
+          description: Identificador único del estudiante
         mensaje:
           type: string
           minLength: 1
+          description: Texto del recordatorio de autocuidado
         fechaProgramada:
           type: string
           format: date-time
+          description: Fecha y hora programada en formato ISO-8601
     RecordatorioResponse:
       type: object
       required:
-        - id
-        - estudianteId
-        - mensaje
-        - fechaProgramada
-        - activo
+      - id
+      - estudianteId
+      - mensaje
+      - fechaProgramada
+      - activo
       properties:
         id:
           type: string
@@ -220,10 +1007,29 @@ components:
           format: date-time
         activo:
           type: boolean
-    ErrorResponse:
+    Politica:
       type: object
       required:
-        - error
+      - id
+      - version
+      - contenido
       properties:
-        error:
+        id:
           type: string
+          format: uuid
+        version:
+          type: string
+          example: '1.0'
+        contenido:
+          type: string
+    Consentimiento:
+      type: object
+      required:
+      - estudianteId
+      - aceptado
+      properties:
+        estudianteId:
+          type: string
+          format: uuid
+        aceptado:
+          type: boolean
