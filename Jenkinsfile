@@ -8,29 +8,6 @@ pipeline {
         buildDiscarder(logRotator(numToKeepStr: '10'))
     }
 
-    parameters {
-        booleanParam(
-            name: 'RUN_FUNCTIONAL_TESTS',
-            defaultValue: true,
-            description: 'Ejecutar pruebas funcionales Selenium contra el SPA en Chromium headless'
-        )
-        booleanParam(
-            name: 'RUN_API_TESTS',
-            defaultValue: false,
-            description: 'Ejecutar pruebas de API BDD con Newman/Postman contra el servidor Spring Boot'
-        )
-        booleanParam(
-            name: 'RUN_PERFORMANCE_TESTS',
-            defaultValue: false,
-            description: 'Ejecutar pruebas de rendimiento con JMeter (requiere jmeter en el agente)'
-        )
-        booleanParam(
-            name: 'RUN_SECURITY_TESTS',
-            defaultValue: false,
-            description: 'Ejecutar escaneo baseline con OWASP ZAP (requiere zap-baseline.py en el agente)'
-        )
-    }
-
     triggers {
         pollSCM('H/5 * * * *')
     }
@@ -61,7 +38,7 @@ pipeline {
             }
         }
 
-        stage('Unit Tests') {
+        stage('Unit Tests (JUnit + Mockito)') {
             steps {
                 sh 'mvn -B test -DexcludedGroups=functional'
             }
@@ -72,7 +49,7 @@ pipeline {
             }
         }
 
-        stage('Coverage Report') {
+        stage('Coverage Report (JaCoCo)') {
             steps {
                 sh 'mvn -B jacoco:report'
                 sh 'test -f target/site/jacoco/jacoco.xml'
@@ -102,9 +79,6 @@ pipeline {
         }
 
         stage('Functional Tests (Selenium)') {
-            when {
-                expression { params.RUN_FUNCTIONAL_TESTS }
-            }
             steps {
                 sh 'mvn -B test -Dgroups=functional'
             }
@@ -116,9 +90,6 @@ pipeline {
         }
 
         stage('Start Application') {
-            when {
-                expression { params.RUN_API_TESTS || params.RUN_PERFORMANCE_TESTS || params.RUN_SECURITY_TESTS }
-            }
             steps {
                 sh '''#!/usr/bin/env bash
                 set -euo pipefail
@@ -129,7 +100,7 @@ pipeline {
                 echo $! > target/runtime/app.pid
 
                 for i in $(seq 1 30); do
-                    if curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/v1/notificaciones | grep -qE "^[234][0-9]{2}$"; then
+                    if curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/v1/auth/me | grep -qE "^[234][0-9]{2}$"; then
                         echo "[Start Application] Servidor Spring Boot listo en http://localhost:8080"
                         exit 0
                     fi
@@ -144,90 +115,29 @@ pipeline {
         }
 
         stage('API Tests (Postman / Newman)') {
-            when {
-                expression { params.RUN_API_TESTS }
-            }
             steps {
                 sh '''#!/usr/bin/env bash
                 set -euo pipefail
 
-                COLLECTION="postman/MenteEnCasa-APIs-BDD.postman_collection.json"
-                ENVIRONMENT="postman/MenteEnCasa-Local.postman_environment.json"
+                COLLECTION="postman/MenteEnCasa-BC1-Autenticacion-BDD.postman_collection.json"
 
                 if command -v newman >/dev/null 2>&1; then
                     NEWMAN_CMD="newman"
                 elif command -v npx >/dev/null 2>&1; then
                     NEWMAN_CMD="npx --yes newman"
                 else
-                    echo "[API Tests] Instala newman o Node.js/npx en el agente para ejecutar esta etapa."
+                    echo "[API Tests] Instala newman o Node.js/npx en el agente."
                     exit 1
                 fi
 
                 mkdir -p target/newman-reports
-                if [ -f "$ENVIRONMENT" ]; then
-                    $NEWMAN_CMD run "$COLLECTION" -e "$ENVIRONMENT" --reporters cli,junit --reporter-junit-export target/newman-reports/api-results.xml
-                else
-                    $NEWMAN_CMD run "$COLLECTION" --reporters cli,junit --reporter-junit-export target/newman-reports/api-results.xml
-                fi
+                $NEWMAN_CMD run "$COLLECTION" --reporters cli,junit --reporter-junit-export target/newman-reports/api-results.xml
                 '''
             }
             post {
                 always {
                     junit testResults: 'target/newman-reports/*.xml', allowEmptyResults: true
                     archiveArtifacts artifacts: 'target/newman-reports/**', allowEmptyArchive: true
-                }
-            }
-        }
-
-        stage('Performance Tests (JMeter)') {
-            when {
-                expression { params.RUN_PERFORMANCE_TESTS }
-            }
-            steps {
-                sh '''#!/usr/bin/env bash
-                set -euo pipefail
-
-                if ! command -v jmeter >/dev/null 2>&1; then
-                    echo "[Performance] jmeter no esta instalado en el agente."
-                    exit 1
-                fi
-
-                JMX_FILE="tests-automatizados/bc1-autenticacion-jmeter.jmx"
-                if [ -f "performance-tests/MenteEnCasa_Performance.jmx" ]; then
-                    JMX_FILE="performance-tests/MenteEnCasa_Performance.jmx"
-                fi
-
-                mkdir -p target/jmeter-reports
-                jmeter -n -t "$JMX_FILE" -l target/jmeter-reports/results.jtl -e -o target/jmeter-reports/html
-                '''
-            }
-            post {
-                always {
-                    archiveArtifacts artifacts: 'target/jmeter-reports/**', allowEmptyArchive: true
-                }
-            }
-        }
-
-        stage('Security Tests (OWASP ZAP)') {
-            when {
-                expression { params.RUN_SECURITY_TESTS }
-            }
-            steps {
-                sh '''#!/usr/bin/env bash
-                set -euo pipefail
-
-                if ! command -v zap-baseline.py >/dev/null 2>&1; then
-                    echo "[Security] zap-baseline.py no esta instalado en el agente."
-                    exit 1
-                fi
-
-                mkdir -p target/zap-reports
-                zap-baseline.py -t http://localhost:8080 -r target/zap-reports/zap-baseline.html
-                '''
-            }
-            post {
-                always {
-                    archiveArtifacts artifacts: 'target/zap-reports/**', allowEmptyArchive: true
                 }
             }
         }
