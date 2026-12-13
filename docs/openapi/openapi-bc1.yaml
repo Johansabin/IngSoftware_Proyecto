@@ -1,0 +1,46 @@
+openapi: 3.0.3
+info:
+  title: MenteEnCasa — API de Autenticación Institucional y JWT (BC1)
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/auth/login:
+    post:
+      summary: Iniciar sesión institucional y obtener token JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [codigoUniversitario, contrasena]
+              properties:
+                codigoUniversitario: { type: string, pattern: '^\d{8}$', example: '20214567' }
+                contrasena: { type: string, format: password, example: 'Password123*' }
+                ipOrigen: { type: string, example: '127.0.0.1' }
+      responses:
+        '200': { description: Token JWT Bearer emitido }
+        '400': { description: Código universitario inválido }
+        '401': { description: Credenciales inválidas }
+  /api/v1/auth/me:
+    get:
+      summary: Consultar estudiante autenticado mediante JWT
+      responses:
+        '200': { description: Claims JWT verificados }
+        '401': { description: Token ausente, expirado o revocado }
+  /api/v1/auth/logout:
+    post:
+      summary: Cerrar sesión e invalidar el token JWT actual
+      responses:
+        '200': { description: Sesión cerrada }
+        '401': { description: Token ausente o inválido }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
