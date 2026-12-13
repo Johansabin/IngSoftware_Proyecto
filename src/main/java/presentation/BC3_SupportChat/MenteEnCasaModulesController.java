@@ -1,9 +1,9 @@
 package presentation.BC3_SupportChat;
 
-import BC1_Autenticacion.CredencialesInstitucionales;
-import BC1_Autenticacion.DatosAuditoria;
-import BC1_Autenticacion.Sesion;
-import BC1_Autenticacion.SesionFactory;
+import pe.edu.unsa.menteencasa.autenticacion.domain.CredencialesInstitucionales;
+import pe.edu.unsa.menteencasa.comun.DatosAuditoria;
+import pe.edu.unsa.menteencasa.autenticacion.domain.Sesion;
+import pe.edu.unsa.menteencasa.autenticacion.domain.SesionFactory;
 import pe.edu.unsa.menteencasa.seguimiento.domain.BitacoraEmocional;
 import pe.edu.unsa.menteencasa.seguimiento.domain.Emocion;
 import pe.edu.unsa.menteencasa.seguimiento.domain.EscalaEmocional;
@@ -33,7 +33,7 @@ public class MenteEnCasaModulesController {
     @GetMapping("/bc1-authentication")
     public Map<String, Object> authenticationDemo() {
         CredencialesInstitucionales credenciales = new CredencialesInstitucionales("20261234", "hash-demo");
-        DatosAuditoria auditoria = new DatosAuditoria("127.0.0.1");
+        DatosAuditoria auditoria = new DatosAuditoria(java.time.Clock.systemUTC());
         Sesion sesion = SesionFactory.registrarSesion(credenciales.getCodigoUniversitario());
 
         return Map.of(
@@ -42,8 +42,8 @@ public class MenteEnCasaModulesController {
                 "sesionId", sesion.getId(),
                 "codigoUsuario", sesion.getCodigoUsuario(),
                 "activa", sesion.isActiva(),
-                "ipOrigen", auditoria.getIpOrigen(),
-                "fechaRegistro", auditoria.getFechaRegistro());
+                "ipOrigen", sesion.getIpOrigen(),
+                "fechaRegistro", sesion.getFechaInicio());
     }
 
     @GetMapping("/bc2-emotional-tracking")
