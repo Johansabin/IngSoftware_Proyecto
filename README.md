@@ -1,9 +1,12 @@
 # MenteEnCasa
 
-MenteEnCasa es un proyecto de software orientado al apoyo emocional de estudiantes universitarios. El sistema permite registrar emociones, visualizar el seguimiento emocional y organizar recomendaciones de bienestar.
+**MenteEnCasa** es una aplicación web orientada al apoyo emocional de estudiantes universitarios. Permite autenticarse institucionalmente, registrar emociones diarias, consultar resúmenes semanales y patrones de estrés, acceder a soporte mediante chat anónimo, explorar recomendaciones de bienestar, gestionar recordatorios de autocuidado y administrar políticas de privacidad y consentimientos.
 
-**Curso:** Ingeniería de Software I — Proyecto Final 2026-B
-**Docente:** Edgar Sarmiento Calisaya
+- **Curso:** Ingeniería de Software II — Proyecto Final 2026-B
+- **Docente:** DSc. Edgar Sarmiento Calisaya
+- **Stack principal:** Java 21 · Spring Boot 3.3.2 · Maven · JUnit 5 + Mockito · JaCoCo · SonarQube · Jenkins · Postman (BDD) · OpenAPI 3.0 / Swagger · Frontend SPA (HTML + CSS + JS)
+
+---
 
 ## Índice
 
@@ -12,39 +15,42 @@ MenteEnCasa es un proyecto de software orientado al apoyo emocional de estudiant
 3. [Funcionalidades](#funcionalidades)
 4. [Modelo de Dominio](#modelo-de-dominio)
 5. [Visión General de Arquitectura](#visión-general-de-arquitectura)
-6. [Prácticas de Desarrollo Aplicadas](#prácticas-de-desarrollo-aplicadas)
-7. [Gestión de Proyecto (Trello)](#gestión-de-proyecto-trello)
-8. [Flujo de Git y Ramas](#flujo-de-git-y-ramas)
+6. [Módulos y Servicios REST (OpenAPI / Swagger)](#módulos-y-servicios-rest-openapi--swagger)
+7. [Pipeline de CI/CD (Jenkins)](#pipeline-de-cicd-jenkins)
+8. [Prácticas de Desarrollo Aplicadas](#prácticas-de-desarrollo-aplicadas)
+9. [Gestión de Proyecto y Flujo de Git](#gestión-de-proyecto-y-flujo-de-git)
+10. [Ejecución local](#ejecución-local)
 
 ---
 
 ## Equipo de trabajo
 
-| Integrante | Bounded Context (Módulo) | Responsabilidad principal |
+| Integrante | Rol / Bounded Context principal | Responsabilidades clave |
 |---|---|---|
-| Ramos Mamani, Rodrigo Abraham | BC1 – Autenticación | Inicio de sesión y validación de credenciales institucionales |
-| Ramos Chambi, Luis Enrique | BC2 – Seguimiento Emocional | Registro de emociones, bitácora y resumen semanal |
-| Huamani Sabina, Johan Diego | BC3 – Soporte Chat | Chat anónimo entre estudiante y psicólogo |
-| Villanueva Flores, Diego Mauricio | BC4 – Recomendaciones | Catálogo de recomendaciones de bienestar |
-| Canqui Ecos, Diego | BC5 – Notificaciones | Recordatorios programados |
+| **Canqui Ecos, Diego** | Líder · BC5 – Notificaciones + Común | Coordinación técnica, `DatosAuditoria` común, API `/api/v1/notificaciones`, pipeline CI/CD Jenkins + SonarQube y consolidación |
+| **Huamani Sabina, Johan Diego** | BC1 – Autenticación | Credenciales institucionales, sesiones y autenticación (`/api/v1/auth`) |
+| **Ramos Mamani, Rodrigo Abraham** | BC2 – Seguimiento Emocional | Bitácora emocional, historial, resumen semanal y detección de patrones (`/api/v1/seguimiento`) |
+| **Villanueva Flores, Diego Mauricio** | BC3 – Soporte Chat + Frontend SPA | Chat anónimo estudiante–psicólogo (`/api/v1/support-chats`), extracción SPA (`frontend/`) y CORS |
+| **Ramos Chambi, Luis Enrique** | BC4 – Recomendaciones y BC6 – Privacidad | Catálogo de recomendaciones (`/api/v1/recomendaciones`), políticas de privacidad y consentimientos (`/api/v1/privacidad`) |
 
-> El módulo **BC6 – Privacidad y Seguridad** (política de privacidad y consentimientos) no fue asignado a un integrante específico y se encuentra pendiente de desarrollo.
+---
 
 ## Propósito del proyecto
 
-Brindar una herramienta digital que ayude a los estudiantes a monitorear su estado emocional y detectar patrones relacionados con estrés, ansiedad o bienestar.
+Brindar a los estudiantes universitarios una herramienta digital segura y modular que facilite el monitoreo de su estado emocional, la detección temprana de patrones de estrés, el acceso a recursos de bienestar y la comunicación anónima con soporte psicológico, evolucionada mediante prácticas de **Domain-Driven Design (DDD)**, **Clean Architecture**, **pruebas automatizadas** y **CI/CD**.
+
+---
 
 ## Funcionalidades
 
 ### Funcionalidades de alto nivel (Casos de Uso)
 
-- Registro e inicio de sesión de estudiantes (autenticación institucional).
-- Seguimiento emocional diario y cálculo de resumen semanal.
-- Detección de patrones de estrés a partir del historial emocional.
-- Soporte mediante chat anónimo con un psicólogo.
-- Recomendaciones personalizadas de bienestar.
-- Recordatorios y notificaciones.
-- Gestión de consentimientos y política de privacidad.
+- **Autenticación institucional (BC1):** inicio y cierre de sesión validando credenciales universitarias sin almacenar ni loguear contraseñas en texto plano.
+- **Seguimiento emocional (BC2):** registro diario de emociones, consulta de historial, cálculo de resumen semanal y detección de patrones de estrés sostenido.
+- **Soporte mediante chat anónimo (BC3):** creación de sesiones anónimas con pseudónimo, envío de mensajes, cierre de sesión y listado de sesiones activas por psicólogo.
+- **Recomendaciones de bienestar (BC4):** creación, listado filtrado por tipo, consulta de actividades sugeridas y eliminación de recomendaciones.
+- **Notificaciones y recordatorios (BC5):** programación, listado por estudiante, consulta por ID, desactivación y eliminación de recordatorios de autocuidado.
+- **Privacidad y seguridad (BC6):** consulta de la política de privacidad vigente y registro de aceptación o rechazo de consentimientos por estudiante.
 
 ### Diagrama de Casos de Uso
 
@@ -54,33 +60,51 @@ Brindar una herramienta digital que ayude a los estudiantes a monitorear su esta
 
 ![Prototipo de la interfaz](docs/uml/Prototipo.png)
 
+---
+
 ## Modelo de Dominio
 
-El dominio está organizado en seis *bounded contexts* (DDD), cada uno representado como un paquete dentro de `src/domain`:
+El sistema se organiza en seis **Bounded Contexts** (DDD) independientes que se comunican únicamente por identificadores (`UUID`, como `estudianteId`), sin referencias directas entre modelos de distintos módulos:
 
-| Bounded Context | Responsabilidad |
-|---|---|
-| `BC1_Autenticacion` | Inicio de sesión y validación de credenciales institucionales |
-| `BC2_SeguimientoEmocional` | Registro de emociones, bitácora y resumen semanal |
-| `BC3_SoporteChat` | Chat anónimo entre estudiante y psicólogo |
-| `BC4_Recomendaciones` | Catálogo de recomendaciones de bienestar |
-| `BC5_Notificaciones` | Recordatorios programados |
-| `BC6_PrivacidadSeguridad` | Política de privacidad y consentimientos |
+| Módulo / Bounded Context | Paquete base | Entidades, Agregados y VOs clave |
+|---|---|---|
+| **Común** | `pe.edu.unsa.menteencasa.comun` | `DatosAuditoria` (clase compartida unificada) |
+| **BC1 – Autenticación** | `domain.BC1_Autenticacion` *(en migración a `pe.edu.unsa.menteencasa.autenticacion`)* | `Sesion`, `CredencialesInstitucionales`, `SesionFactory`, `AutenticacionService` |
+| **BC2 – Seguimiento Emocional** | `pe.edu.unsa.menteencasa.seguimiento` | `BitacoraEmocional`, `Emocion`, `EscalaEmocional`, `CategoriaEmocional`, `ResumenSemanal`, `AnalisisEmocionalService` |
+| **BC3 – Soporte Chat** | `pe.edu.unsa.menteencasa.soportechat` *(rama `refactor/bc3-soportechat`)* | `ChatSession`, `Message`, `AnonymousPseudonym`, `ChatSessionStatus`, `SenderRole` |
+| **BC4 – Recomendaciones** | `pe.edu.unsa.menteencasa.recomendaciones` | `Recomendacion`, `TiposRecomendacion`, `RecomendacionFactory`, `RecomendacionService` |
+| **BC5 – Notificaciones** | `pe.edu.unsa.menteencasa.notificaciones` | `Recordatorio`, `RecordatorioRepository` |
+| **BC6 – Privacidad y Seguridad** | `pe.edu.unsa.menteencasa.privacidad` | `PoliticaPrivacidad`, `Consentimiento`, `PoliticaPrivacidadRepository` |
 
 ### Diagrama de Clases
 
 ![Diagrama de clases del dominio](docs/uml/MenteenCasa.png)
 
+---
+
 ## Visión General de Arquitectura
 
-El proyecto sigue **Domain-Driven Design** organizado en una **arquitectura en capas**:
+El proyecto evoluciona de una arquitectura monolítica por capas hacia un **Monolito Modular basado en DDD y Arquitectura Limpia (*Package by Feature*)**, con frontend desacoplado en `frontend/` consumiendo APIs REST JSON:
 
-- **`presentation`**: controllers, punto de entrada del sistema.
-- **`application`**: orquesta los casos de uso (*AppServiceImpl*), sin contener reglas de negocio.
-- **`domain`**: entidades, value objects, factories, domain services y repositorios (interfaces). No depende de ninguna otra capa.
-- **`infrastructure`**: implementaciones concretas de los repositorios (persistencia).
+```text
+src/main/java/pe/edu/unsa/menteencasa/
+├── comun/                    # Objetos transversales compartidos (DatosAuditoria)
+├── seguimiento/              # BC2 (api, application, domain, infrastructure)
+├── soportechat/              # BC3 (api, application, domain, infrastructure)
+├── recomendaciones/          # BC4 (api, application, domain, infrastructure)
+├── notificaciones/           # BC5 (api, application, domain, infrastructure)
+└── privacidad/               # BC6 (api, application, domain, infrastructure)
+frontend/                     # Cliente SPA desacoplado (HTML + CSS + JS)
+```
 
-La dependencia siempre apunta hacia `domain`: `presentation` depende de `application`, `application` depende de `domain`, e `infrastructure` implementa las interfaces que `domain` define (**Inversión de Dependencias**).
+### Reglas de capas (Inversión de Dependencias)
+
+- **`api`** *(Presentación)*: controladores `@RestController` bajo `/api/v1/**`, DTOs HTTP, configuración manual de beans (`@Configuration`/`@Bean`) y manejadores de errores (`@RestControllerAdvice`).
+- **`application`**: servicios de aplicación (`*AppService`, `*AppServiceImpl`) y casos de uso; orquestan el dominio sin depender de detalles HTTP ni de persistencia concreta.
+- **`domain`**: entidades, value objects, factories, servicios de dominio e **interfaces de repositorio**. No depende de Spring ni de ninguna otra capa.
+- **`infrastructure`**: implementaciones concretas en memoria de los repositorios (`InMemory*Repository`), aisladas por módulo y seguras para acceso concurrente.
+
+Flujo de dependencias: `api → application → domain ← infrastructure`.
 
 ### Diagrama de Paquetes y Clases
 
@@ -88,13 +112,93 @@ La dependencia siempre apunta hacia `domain`: `presentation` depende de `applica
 
 ---
 
-## Prácticas de Desarrollo Aplicadas
+## Módulos y Servicios REST (OpenAPI / Swagger)
 
-A continuación se documentan, con fragmentos de código reales del repositorio, las prácticas de desarrollo aplicadas en el proyecto.
+Todos los servicios REST exponen contratos JSON bajo el prefijo `/api/v1/**`, documentados bajo el estándar **OpenAPI 3.0.3** en [`docs/openapi/`](docs/openapi/) y validables en [Swagger Editor](https://editor.swagger.io/).
+
+- Contrato maestro consolidado: [`docs/openapi/openapi.yaml`](docs/openapi/openapi.yaml)
+- Contratos individuales: [`openapi-bc2.yaml`](docs/openapi/openapi-bc2.yaml), [`openapi-bc4.yaml`](docs/openapi/openapi-bc4.yaml), [`openapi-bc5.yaml`](docs/openapi/openapi-bc5.yaml), [`openapi-bc6.yaml`](docs/openapi/openapi-bc6.yaml) *(BC3 en `refactor/bc3-soportechat`; BC1 pendiente de publicación)*.
+
+### BC1 — Autenticación (`/api/v1/auth`)
+**Propósito:** Validar credenciales institucionales y gestionar el ciclo de vida de la sesión del estudiante.
+- `POST /api/v1/auth/login` — Body JSON (`codigoUniversitario`, `contrasena`, `ipOrigen`). Retorna la sesión autenticada (`200`), credenciales inválidas (`401`) o error de validación (`400`).
+- `POST /api/v1/auth/logout` — Body JSON (`sessionId`). Cierra una sesión activa (`200` / `404`).
+- **Modelos clave:** `Sesion`, `CredencialesInstitucionales`, `LoginRequest`, `LogoutRequest`.
+
+### BC2 — Seguimiento Emocional (`/api/v1/seguimiento`)
+**Propósito:** Registrar emociones diarias, consultar el historial y calcular métricas semanales de bienestar.
+- `POST /api/v1/seguimiento/{estudianteId}/emociones` — Path `estudianteId` (UUID) + Body JSON de emoción. Registra una emoción en la bitácora.
+- `GET /api/v1/seguimiento/{estudianteId}/resumen-semanal` — Path `estudianteId` (UUID). Devuelve el resumen semanal calculado.
+- `GET /api/v1/seguimiento/{estudianteId}/historial` — Path `estudianteId` (UUID). Lista el historial emocional registrado.
+- `GET /api/v1/seguimiento/{estudianteId}/patrones-estres` — Path `estudianteId` (UUID). Evalúa patrones de estrés sostenido.
+- **Modelos clave:** `BitacoraEmocional`, `Emocion`, `ResumenSemanal`, `EscalaEmocional`.
+
+### BC3 — Soporte Chat (`/api/v1/support-chats`)
+**Propósito:** Facilitar sesiones de chat anónimo entre estudiantes y psicólogos sin exponer identidad personal.
+- `POST /api/v1/support-chats` — Body JSON (`studentId`, `psychologistId`, `pseudonym`). Inicia una nueva sesión de chat anónimo.
+- `GET /api/v1/support-chats/{chatId}` — Path `chatId` (UUID). Obtiene el detalle y mensajes de una sesión.
+- `POST /api/v1/support-chats/{chatId}/messages` — Path `chatId` (UUID) + Body JSON (`senderRole`, `content`). Envía un mensaje anónimo.
+- `POST /api/v1/support-chats/{chatId}/close` — Path `chatId` (UUID). Cierra una sesión activa.
+- `GET /api/v1/support-chats/psychologists/{psychologistId}/active` — Path `psychologistId` (UUID). Lista sesiones activas asignadas a un psicólogo.
+- **Modelos clave:** `ChatSession`, `Message`, `AnonymousPseudonym`, `ChatSessionStatus`.
+
+### BC4 — Recomendaciones (`/api/v1/recomendaciones`)
+**Propósito:** Gestionar y filtrar el catálogo de recomendaciones y actividades de bienestar emocional.
+- `GET /api/v1/recomendaciones` — Query opcional `tipo`. Lista recomendaciones disponibles.
+- `POST /api/v1/recomendaciones` — Body JSON (`titulo`, `descripcion`, `tipo`). Crea una nueva recomendación.
+- `GET /api/v1/recomendaciones/actividades` — Lista actividades sugeridas ordenadas por título.
+- `GET /api/v1/recomendaciones/titulos` — Query `tipo`. Devuelve títulos únicos en mayúsculas.
+- `GET /api/v1/recomendaciones/{id}` — Path `id` (UUID). Consulta una recomendación por ID.
+- `DELETE /api/v1/recomendaciones/{id}` — Path `id` (UUID). Elimina una recomendación.
+- **Modelos clave:** `Recomendacion`, `TiposRecomendacion`, `RecomendacionResponse`.
+
+### BC5 — Notificaciones (`/api/v1/notificaciones`)
+**Propósito:** Programar y administrar recordatorios de autocuidado emocional para cada estudiante.
+- `POST /api/v1/notificaciones` — Body JSON (`estudianteId`, `mensaje`, `fechaProgramada`). Crea un recordatorio (`201`).
+- `GET /api/v1/notificaciones` — Query `estudianteId` (UUID). Lista los recordatorios del estudiante.
+- `GET /api/v1/notificaciones/{id}` — Path `id` (UUID). Consulta un recordatorio por identificador (`200` / `404`).
+- `PATCH /api/v1/notificaciones/{id}/desactivar` — Path `id` (UUID). Desactiva un recordatorio activo (`200` / `404`).
+- `DELETE /api/v1/notificaciones/{id}` — Path `id` (UUID). Elimina un recordatorio (`204` / `404`).
+- **Modelos clave:** `Recordatorio`, `CrearRecordatorioHttpRequest`, `RecordatorioResponse`.
+
+### BC6 — Privacidad y Seguridad (`/api/v1/privacidad`)
+**Propósito:** Exponer la política de privacidad vigente y registrar el consentimiento informado del estudiante.
+- `GET /api/v1/privacidad/politica-vigente` — Retorna la política de privacidad vigente (`200` / `404`).
+- `POST /api/v1/privacidad/consentimientos` — Body JSON (`estudianteId`, `aceptado`). Registra la aceptación o rechazo de la política vigente (`200` / `400`).
+- **Modelos clave:** `PoliticaPrivacidad`, `Consentimiento`, `PoliticaPrivacidadResponse`.
+
+---
+
+## Pipeline de CI/CD (Jenkins)
+
+El pipeline declarativo está definido en [`Jenkinsfile`](Jenkinsfile) y separa cada responsabilidad (SRP) en etapas independientes, con disparador automático ante nuevos commits (`pollSCM` / GitHub Webhook):
+
+| # | Etapa en `Jenkinsfile` | Herramienta | Descripción e integración |
+| :-: | :--- | :--- | :--- |
+| 1 | **Checkout** | Git / GitHub | Descarga el código fuente y etiqueta el build con el hash corto del commit. |
+| 2 | **Verify Environment** | Maven + JDK 21 | Valida que el agente cuente con Maven y Java 21 antes de compilar. |
+| 3 | **Compile** | Maven (`clean test-compile`) | Compila fuentes principales y de prueba verificando dependencias en `pom.xml`. |
+| 4 | **Unit Tests** | JUnit 5 + Mockito | Ejecuta todas las pruebas unitarias y de controladores (`MockMvc`) y publica resultados JUnit XML en Jenkins. |
+| 5 | **Coverage Report** | JaCoCo (`0.8.15`) | Genera `target/site/jacoco/jacoco.xml` con la cobertura de código para auditoría y SonarQube. |
+| 6 | **Package** | Maven (`package -DskipTests`) | Empaqueta el JAR ejecutable de Spring Boot (`target/menteencasa-1.0.0.jar`). |
+| 7 | **Archive Artifact** | Jenkins Archive | Archiva y genera *fingerprint* del JAR antes del análisis estático. |
+| 8 | **Static Analysis (SonarQube)** | SonarQube + `sonar-maven-plugin` | Ejecuta el análisis estático con credencial segura `sonar-token` (Secret Text) reportando bugs, vulnerabilidades, code smells y cobertura JaCoCo. |
+| 9 | **API Tests (Postman / Newman)** | Postman BDD + Newman | Levanta el JAR empaquetado, ejecuta la colección [`postman/MenteEnCasa-APIs-BDD.postman_collection.json`](postman/MenteEnCasa-APIs-BDD.postman_collection.json) y publica resultados JUnit XML (`RUN_API_TESTS`). |
+| 10 | **Performance Tests (JMeter)** | Apache JMeter | Ejecuta el plan de carga `.jmx` en modo no-GUI contra el servicio y archiva el reporte HTML/JTL (`RUN_PERFORMANCE_TESTS`). |
+| 11 | **Security Tests (OWASP ZAP)** | OWASP ZAP | Ejecuta el escaneo baseline contra `http://localhost:8080` y archiva el reporte HTML (`RUN_SECURITY_TESTS`). |
+
+### Otras pruebas y evidencias del proyecto
+
+- **Pruebas Funcionales (Selenium — Lab 06):** suite automatizada en [`labs/lab06-pruebas-funcionales/`](labs/lab06-pruebas-funcionales/) con evidencias documentadas en [`docs/lab06-evidencias.md`](docs/lab06-evidencias.md) y [`docs/Lab_06_Pruebas_Funcionales.pdf`](docs/Lab_06_Pruebas_Funcionales.pdf).
+- **Especificaciones BDD de APIs y Smells:** documentadas en [`docs/bdd-apis-especificaciones.md`](docs/bdd-apis-especificaciones.md) y [`docs/tabla-smells-practica08.md`](docs/tabla-smells-practica08.md).
+
+---
+
+## Prácticas de Desarrollo Aplicadas
 
 ### 1. Domain-Driven Design (DDD)
 
-**Entidades** — objetos con identidad propia que cambian de estado a lo largo del tiempo, como `Recordatorio` (BC5):
+- **Entidades** con identidad única (`UUID`) y comportamiento encapsulado, como `Recordatorio` (BC5):
 
 ```java
 public class Recordatorio {
@@ -110,105 +214,56 @@ public class Recordatorio {
 }
 ```
 
-**Value Objects** — objetos inmutables definidos por su valor, no por identidad, como `CredencialesInstitucionales` (BC1), que se autovalida en el constructor:
-
-```java
-public CredencialesInstitucionales(String codigoUniversitario, String hashContrasena) {
-    if (codigoUniversitario == null || codigoUniversitario.isBlank()) {
-        throw new IllegalArgumentException("El código universitario no puede estar vacío.");
-    }
-    ...
-}
-```
-
-**Factories** — encapsulan la creación válida de entidades, ocultando su constructor de uso libre. Ejemplo, `SesionFactory` (BC1):
-
-```java
-public class SesionFactory {
-    private SesionFactory() { } // Constructor privado, la clase solo expone el método estático
-
-    public static Sesion registrarSesion(String codigoUsuario) {
-        return new Sesion(codigoUsuario);
-    }
-}
-```
-
-**Aggregate Root** — `ChatSession` (BC3) es la raíz de agregado que controla el ciclo de vida de sus `Message` internos; ninguna otra clase puede modificarlos directamente.
-
-**Repositories (interfaces en el dominio)** — el dominio define el contrato, sin saber cómo se persiste. Ejemplo, `ChatSessionRepository` (BC3), implementado en `infrastructure` por `InMemoryChatSessionRepository`.
+- **Value Objects** inmutables que garantizan sus invariantes en el constructor, como `CredencialesInstitucionales` (BC1) o `AnonymousPseudonym` (BC3).
+- **Repositorios** definidos como interfaces puras en `domain` e implementados en `infrastructure` (`InMemoryRecordatorioRepository`, `InMemoryBitacoraEmocionalRepository`, `InMemoryRecomendacionRepository`, `InMemoryPoliticaPrivacidadRepository`).
 
 ### 2. Principios SOLID
 
-**Inversión de Dependencias (DIP)** — la capa de aplicación depende de la *interfaz* del repositorio, nunca de su implementación concreta:
+- **SRP (Responsabilidad Única):** separación estricta entre controladores HTTP (`api`), orquestación (`application`), reglas de negocio (`domain`) y persistencia (`infrastructure`), así como etapas separadas en `Jenkinsfile`.
+- **OCP (Abierto/Cerrado):** al depender de interfaces de repositorio, es posible sustituir la persistencia en memoria por JPA/PostgreSQL sin alterar el dominio.
+- **ISP (Segregación de Interfaces):** interfaces específicas por caso de uso (`RecordatorioAppService`, `BitacoraEmocionalAppService`, `ChatSessionAppService`).
+- **DIP (Inversión de Dependencias):** las capas de aplicación y API dependen de abstracciones de dominio, inyectadas manualmente mediante `@Configuration` y `@Bean`.
 
-```java
-public class ChatSessionAppServiceImpl implements ChatSessionAppService {
-    private final ChatSessionRepository repository; // interfaz, no implementación
+### 3. Clean Code, Seguridad y Convenciones
 
-    public ChatSessionAppServiceImpl(ChatSessionRepository repository) {
-        this.repository = Objects.requireNonNull(repository, "El repositorio de chat es obligatorio");
-    }
-}
-```
-
-**Segregación de Interfaces (ISP)** — `ChatSessionAppService` expone solo los métodos que sus clientes necesitan, sin operaciones ajenas a su responsabilidad:
-
-```java
-public interface ChatSessionAppService {
-    UUID startChat(StartChatRequest request);
-    void sendMessage(SendMessageRequest request);
-    void closeChat(UUID chatId);
-    ChatSession getChat(UUID chatId);
-}
-```
-
-**Responsabilidad Única (SRP)** — cada `Factory` tiene una única razón para cambiar: crear instancias válidas de su entidad (`SesionFactory`, `ChatSessionFactory`). La lógica de negocio de `Recordatorio` está separada del contrato de persistencia `RecordatorioRepository` (BC5).
-
-**Abierto/Cerrado (OCP)** — al depender de `RecordatorioRepository` como puerto abstracto, se puede cambiar el motor de persistencia (memoria, PostgreSQL, MongoDB) sin modificar el dominio.
-
-### 3. Codificación Limpia (Clean Code)
-
-- **Nombres con sentido**: `estudianteId`, `fechaProgramada`, `codigoUniversitario` — expresan la intención de negocio sin abreviaturas.
-- **Funciones atómicas**: métodos pequeños con una sola tarea, como `desactivar()` en `Recordatorio` y `Sesion`.
-- **Validaciones tempranas / guard clauses**: uso de `Objects.requireNonNull(...)` al inicio de constructores y métodos públicos para fallar rápido ante datos inválidos.
-- **Uso de `Optional` en vez de `null` sueltos**, por ejemplo en `AutenticacionService.iniciarSesion(...)`, que retorna `Optional<Sesion>`.
-- **Inmutabilidad**: atributos `final` en entidades y value objects; colecciones expuestas como no modificables, ej. `BitacoraEmocional.getRegistros()` devuelve `Collections.unmodifiableList(registros)`.
-- **Encapsulación**: atributos privados con accesores (getters), sin exponer estado interno directamente.
-- **Documentación útil**: Javadoc explicando el propósito de negocio en interfaces públicas y clases de dominio.
-
-### 4. Convenciones de Codificación (Java / SonarLint)
-
-- Nombres de clases en `PascalCase` y de variables/métodos en `camelCase` en todo el proyecto.
-- Identificadores únicos globales con `UUID` en vez de IDs autoincrementales.
-- **Imports explícitos**, evitando comodines (`import java.util.*`) en el código de dominio activo.
-- Constructores privados para ocultar el constructor público implícito en clases de utilidad estáticas (regla SonarLint S1118), aplicado en `SesionFactory`.
-
-### 5. Estilos de Programación
-
-| Estilo | Dónde se aplica |
-|---|---|
-| **Things (Objetos)** | Encapsulación de estado y comportamiento en entidades como `Recordatorio` y `Sesion`. |
-| **Cookbook** | `BitacoraEmocional` (BC2): el cálculo del resumen semanal se expresa como una secuencia de pasos privados que leen y modifican estado compartido de la instancia, documentado explícitamente en el Javadoc de la clase. |
-| **Pipeline** | `AutenticacionService.obtenerSesionesActivasPorUsuario(...)` (BC1): procesamiento declarativo con Streams — `stream().filter(...).filter(...).toList()`. |
-| **Persistent Tables** | Contratos de repositorio orientados a operaciones CRUD sobre modelos estructurados, ej. `RecordatorioRepository` (`adicionar`, `eliminar`, `buscar`, `listarPorEstudiante`). |
-| **Error Handling** | Validaciones defensivas en la frontera del sistema con `Objects.requireNonNull(...)` y excepciones específicas de dominio (ej. `AutenticacionException`), evitando propagar estados inválidos. |
+- Validaciones tempranas (*guard clauses*) con `Objects.requireNonNull(...)` y excepciones de dominio mapeadas a respuestas HTTP limpias (`400`, `404`).
+- Colecciones expuestas como no modificables y repositorios en memoria seguros entre hilos (`ConcurrentHashMap`).
+- **Seguridad y privacidad:** nunca se almacenan contraseñas en claro ni se registran datos emocionales o mensajes de chat en consola/logs; las credenciales de SonarQube se gestionan exclusivamente vía Jenkins Credentials Binding.
+- Cobertura y calidad monitoreadas continuamente con **JUnit 5 + Mockito + JaCoCo + SonarQube**.
 
 ---
 
-## Gestión de Proyecto (Trello)
+## Gestión de Proyecto y Flujo de Git
 
-El proyecto se gestiona mediante un tablero que combina **User Story Mapping** (columnas por épica funcional) con flujo **Kanban** (`EN PROGRESO` → `En Revisión` → `COMPLETADO`).
+### Gestión de Tareas e Issues (Kanban)
 
-🔗 **[Ver tablero en Trello](https://trello.com/invite/b/6a0747195cb3e1bd3f9a9bcb/ATTI3aa37b3e8b3f9ab43870e581bd47fa3dE6E87ADC/mi-tablero-de-trello)**
+El seguimiento de requisitos, mejoras (refactorizaciones / smells) y correcciones se realiza mediante **GitHub Projects** + **GitHub Issues** con el flujo:
 
-> 📸 *Captura de pantalla pendiente de incorporar.*
+`TO-DO` → `CURRENT ITERATION` → `IN PROGRESS` → `FIX VALIDATION` → `DONE`
 
-Detalle completo de columnas, épicas y backlog en [`docs/trello.md`](docs/trello.md).
+Cada commit se vincula a su issue correspondiente mediante la convención `fix #<numero-issue>` para mantener trazabilidad completa entre tablero, issues, commits y Pull Requests. (Histórico inicial de planificación también documentado en [`docs/trello.md`](docs/trello.md)).
 
-## Flujo de Git y Ramas
+### Estrategia de Ramas
 
-- `master` — código estable listo para presentación.
-- `desarrollo` — integración de los módulos antes de pasar a `master`.
-- `BCx_NombreModulo` — una rama de feature por bounded context, mergeada según el avance de cada integrante.
+- **`main`** — código estable listo para entrega y release.
+- **`development`** — rama de integración donde se fusionan los módulos y mejoras mediante Pull Request.
+- **`feat/*`, `refactor/*`, `fix/*`, `chore/*`** — ramas de trabajo por módulo o tarea.
 
-Flujo de integración: `feature → desarrollo → master`.
+Flujo de integración: `feature/refactor → development → main`.
+
+---
+
+## Ejecución local
+
+Requisitos: **JDK 21** y **Maven 3.9+**.
+
+```bash
+# Ejecutar pruebas unitarias y generar reporte de cobertura JaCoCo
+mvn test
+
+# Compilar y empaquetar el JAR ejecutable
+mvn package
+
+# Ejecutar la aplicación Spring Boot en http://localhost:8080
+mvn spring-boot:run
+```
