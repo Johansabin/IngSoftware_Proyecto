@@ -1,8 +1,10 @@
 package pe.edu.unsa.menteencasa.soportechat.api;
 
+import pe.edu.unsa.menteencasa.comun.AutorizacionRequestHelper;
 import pe.edu.unsa.menteencasa.soportechat.application.ChatSessionAppService;
 import pe.edu.unsa.menteencasa.soportechat.application.SendMessageRequest;
 import pe.edu.unsa.menteencasa.soportechat.application.StartChatRequest;
+import pe.edu.unsa.menteencasa.soportechat.domain.SenderRole;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,6 +24,8 @@ import java.util.UUID;
 @RequestMapping("/api/v1/support-chats")
 public class SupportChatController {
 
+    private static final String ROL_PSICOLOGO = "PSICOLOGO";
+
     private final ChatSessionAppService chatSessionAppService;
 
     public SupportChatController(ChatSessionAppService chatSessionAppService) {
@@ -39,6 +43,9 @@ public class SupportChatController {
     public ChatSessionResponse sendMessage(
             @PathVariable UUID chatId,
             @RequestBody SendMessageHttpRequest request) {
+        if (request != null && request.getSenderRole() == SenderRole.PSYCHOLOGIST) {
+            AutorizacionRequestHelper.verificarRol(ROL_PSICOLOGO);
+        }
         chatSessionAppService.sendMessage(new SendMessageRequest(
                 chatId,
                 request.getContent(),
@@ -59,6 +66,7 @@ public class SupportChatController {
 
     @GetMapping("/psychologists/{psychologistId}/active")
     public List<ChatSessionResponse> getActiveChatsByPsychologist(@PathVariable UUID psychologistId) {
+        AutorizacionRequestHelper.verificarPropietarioYRol(psychologistId, ROL_PSICOLOGO);
         return chatSessionAppService.getActiveChatsByPsychologist(psychologistId).stream()
                 .map(ChatSessionResponse::new)
                 .toList();

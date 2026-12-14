@@ -1,5 +1,7 @@
 package pe.edu.unsa.menteencasa.soportechat.application;
 
+import pe.edu.unsa.menteencasa.autenticacion.application.UsuarioConsultaApi;
+import pe.edu.unsa.menteencasa.autenticacion.application.UsuarioResumenDto;
 import pe.edu.unsa.menteencasa.soportechat.domain.ChatSession;
 import pe.edu.unsa.menteencasa.soportechat.domain.ChatSessionFactory;
 import pe.edu.unsa.menteencasa.soportechat.domain.ChatSessionRepository;
@@ -11,15 +13,23 @@ import java.util.UUID;
 
 public class ChatSessionAppServiceImpl implements ChatSessionAppService {
 
-    private final ChatSessionRepository chatSessionRepository;
+    private static final String ROL_PSICOLOGO = "PSICOLOGO";
 
-    public ChatSessionAppServiceImpl(ChatSessionRepository chatSessionRepository) {
+    private final ChatSessionRepository chatSessionRepository;
+    private final UsuarioConsultaApi usuarioConsultaApi;
+
+    public ChatSessionAppServiceImpl(
+            ChatSessionRepository chatSessionRepository,
+            UsuarioConsultaApi usuarioConsultaApi) {
         this.chatSessionRepository = Objects.requireNonNull(chatSessionRepository, "El repositorio de chat es obligatorio");
+        this.usuarioConsultaApi = Objects.requireNonNull(usuarioConsultaApi, "La consulta de usuarios es obligatoria");
     }
 
     @Override
     public UUID startChat(StartChatRequest request) {
         Objects.requireNonNull(request, "La solicitud de inicio de chat es obligatoria");
+
+        validarPsicologo(request.getPsychologistId());
 
         ChatSession chatSession = createChatSession(request);
         saveChatSession(chatSession);
@@ -54,6 +64,19 @@ public class ChatSessionAppServiceImpl implements ChatSessionAppService {
     public List<ChatSession> getActiveChatsByPsychologist(UUID psychologistId) {
         Objects.requireNonNull(psychologistId, "El id del psicologo es obligatorio");
         return chatSessionRepository.findActiveByPsychologist(psychologistId);
+    }
+
+    private void validarPsicologo(UUID psychologistId) {
+        UsuarioResumenDto usuario = usuarioConsultaApi.buscarResumenPorId(psychologistId)
+                .orElseThrow(() -> new PsicologoNoEncontradoException(psychologistId));
+        if (!usuario.activo()) {
+            throw new IllegalArgumentException(
+                    "El psicologo indicado no se encuentra activo: " + psychologistId);
+        }
+        if (usuario.rol() == null || !ROL_PSICOLOGO.equalsIgnoreCase(usuario.rol())) {
+            throw new IllegalArgumentException(
+                    "El usuario indicado no tiene rol PSICOLOGO: " + psychologistId);
+        }
     }
 
     private ChatSession createChatSession(StartChatRequest request) {

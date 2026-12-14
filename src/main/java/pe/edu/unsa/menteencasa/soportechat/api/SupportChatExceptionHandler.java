@@ -4,7 +4,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import pe.edu.unsa.menteencasa.comun.AccesoDenegadoException;
 import pe.edu.unsa.menteencasa.soportechat.application.ChatSessionNotFoundException;
+import pe.edu.unsa.menteencasa.soportechat.application.PsicologoNoEncontradoException;
 
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -17,13 +19,38 @@ public class SupportChatExceptionHandler {
 
     @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class, NullPointerException.class})
     public ResponseEntity<Map<String, String>> handleBadRequest(RuntimeException ex) {
+        String mensaje = ex.getMessage() != null ? ex.getMessage() : "Solicitud invalida";
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(Map.of("error", ex.getMessage() != null ? ex.getMessage() : "Solicitud invalida"));
+                .body(Map.of(
+                        "codigo", "SOLICITUD_INVALIDA",
+                        "error", mensaje,
+                        "mensaje", mensaje
+                ));
     }
 
-    @ExceptionHandler({ChatSessionNotFoundException.class, NoSuchElementException.class})
+    @ExceptionHandler(AccesoDenegadoException.class)
+    public ResponseEntity<Map<String, String>> handleForbidden(AccesoDenegadoException ex) {
+        String mensaje = ex.getMessage() != null ? ex.getMessage() : "Acceso denegado";
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Map.of(
+                        "codigo", "ACCESO_DENEGADO",
+                        "error", mensaje,
+                        "mensaje", mensaje
+                ));
+    }
+
+    @ExceptionHandler({
+            ChatSessionNotFoundException.class,
+            PsicologoNoEncontradoException.class,
+            NoSuchElementException.class
+    })
     public ResponseEntity<Map<String, String>> handleNotFound(RuntimeException ex) {
+        String mensaje = ex.getMessage() != null ? ex.getMessage() : "Recurso no encontrado";
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(Map.of("error", ex.getMessage() != null ? ex.getMessage() : "Sesion de chat no encontrada"));
+                .body(Map.of(
+                        "codigo", "NO_ENCONTRADO",
+                        "error", mensaje,
+                        "mensaje", mensaje
+                ));
     }
 }

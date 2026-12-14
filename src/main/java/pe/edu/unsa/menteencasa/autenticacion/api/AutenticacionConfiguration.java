@@ -4,26 +4,57 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.servlet.config.annotation.CorsRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
-import pe.edu.unsa.menteencasa.autenticacion.application.*;
+import pe.edu.unsa.menteencasa.autenticacion.application.AutenticacionAppService;
+import pe.edu.unsa.menteencasa.autenticacion.application.AutenticacionAppServiceImpl;
+import pe.edu.unsa.menteencasa.autenticacion.application.JwtTokenPort;
+import pe.edu.unsa.menteencasa.autenticacion.application.PasswordHasherPort;
+import pe.edu.unsa.menteencasa.autenticacion.application.UsuarioConsultaApi;
+import pe.edu.unsa.menteencasa.autenticacion.application.UsuarioConsultaServiceImpl;
 import pe.edu.unsa.menteencasa.autenticacion.domain.SesionRepository;
-import pe.edu.unsa.menteencasa.autenticacion.infrastructure.*;
+import pe.edu.unsa.menteencasa.autenticacion.domain.UsuarioRepository;
+import pe.edu.unsa.menteencasa.autenticacion.infrastructure.HmacJwtTokenProvider;
+import pe.edu.unsa.menteencasa.autenticacion.infrastructure.InMemorySesionRepository;
+import pe.edu.unsa.menteencasa.autenticacion.infrastructure.InMemoryUsuarioRepository;
+import pe.edu.unsa.menteencasa.autenticacion.infrastructure.Pbkdf2PasswordHasher;
 
 @Configuration
 public class AutenticacionConfiguration {
     @Bean
-    public SesionRepository sesionRepository() { return new InMemorySesionRepository(); }
+    public SesionRepository sesionRepository() {
+        return new InMemorySesionRepository();
+    }
+
+    @Bean
+    public PasswordHasherPort passwordHasherPort() {
+        return new Pbkdf2PasswordHasher();
+    }
+
+    @Bean
+    public UsuarioRepository usuarioRepository(PasswordHasherPort passwordHasher) {
+        return new InMemoryUsuarioRepository(passwordHasher);
+    }
+
+    @Bean
+    public UsuarioConsultaApi usuarioConsultaApi(UsuarioRepository usuarioRepository) {
+        return new UsuarioConsultaServiceImpl(usuarioRepository);
+    }
 
     @Bean
     public JwtTokenPort jwtTokenPort(
             @Value("${menteencasa.jwt.secret:MenteEnCasaUNSA2026ClaveSecretaJWTMuySeguraParaHS256!}") String secret,
             @Value("${menteencasa.jwt.expiration-seconds:3600}") long exp
-    ) { return new HmacJwtTokenProvider(secret, exp); }
+    ) {
+        return new HmacJwtTokenProvider(secret, exp);
+    }
 
     @Bean
-    public AutenticacionAppService autenticacionAppService(SesionRepository repo, JwtTokenPort jwt) {
-        return new AutenticacionAppServiceImpl(repo, jwt);
+    public AutenticacionAppService autenticacionAppService(
+            SesionRepository repo,
+            UsuarioRepository usuarioRepository,
+            PasswordHasherPort passwordHasher,
+            JwtTokenPort jwt
+    ) {
+        return new AutenticacionAppServiceImpl(repo, usuarioRepository, passwordHasher, jwt);
     }
 
     @Bean
@@ -33,24 +64,5 @@ public class AutenticacionConfiguration {
         reg.addUrlPatterns("/api/v1/*");
         reg.setOrder(1);
         return reg;
-    }
-
-    @Bean
-    public WebMvcConfigurer autenticacionCorsConfigurer() {
-        return new WebMvcConfigurer() {
-            @Override
-            public void addCorsMappings(CorsRegistry registry) {
-                registry.addMapping("/api/v1/**")
-                        .allowedOrigins(
-                                "http://localhost:8080",
-                                "http://localhost:5500",
-                                "http://localhost:3000",
-                                "http://127.0.0.1:8080",
-                                "http://127.0.0.1:5500",
-                                "http://127.0.0.1:3000")
-                        .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-                        .allowedHeaders("*").exposedHeaders("Authorization");
-            }
-        };
     }
 }
