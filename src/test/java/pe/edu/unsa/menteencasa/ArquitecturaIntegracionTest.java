@@ -218,10 +218,9 @@ class ArquitecturaIntegracionTest {
     }
 
     @Test
-    void autorizacion403RealConJwtEnTodosLosBcsYPrivacidadConsultaApi() throws Exception {
+    void autorizacion403PropiedadEnSeguimientoNotificacionesYPrivacidad() throws Exception {
         LoginInfo diego = login("20214567", "Password123*");
         LoginInfo villanueva = login("20261234", "password");
-        LoginInfo rodrigo = login("10000001", "Psico123*");
 
         UUID otroEstudianteId = villanueva.estudianteId();
 
@@ -328,6 +327,12 @@ class ArquitecturaIntegracionTest {
 
         assertTrue(privacidadConsultaApi.tieneConsentimientoVigente(diego.estudianteId()));
         assertFalse(privacidadConsultaApi.tieneConsentimientoVigente(UUID.randomUUID()));
+    }
+
+    @Test
+    void autorizacion403PorRolEnSoporteChatYRecomendaciones() throws Exception {
+        LoginInfo diego = login("20214567", "Password123*");
+        LoginInfo rodrigo = login("10000001", "Psico123*");
 
         // BC3 Soporte Chat: ESTUDIANTE no puede enviar como PSYCHOLOGIST ni listar activos; PSICOLOGO solo los propios
         MvcResult chatRes = mockMvc.perform(post("/api/v1/support-chats")

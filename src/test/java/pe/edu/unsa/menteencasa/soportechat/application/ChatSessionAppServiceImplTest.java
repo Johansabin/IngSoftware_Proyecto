@@ -71,10 +71,11 @@ class ChatSessionAppServiceImplTest {
     @Test
     void startChat_psicologoInexistente_lanzaPsicologoNoEncontradoException() {
         UUID psicologoInexistente = UUID.randomUUID();
+        StartChatRequest req = new StartChatRequest(psicologoInexistente);
 
         PsicologoNoEncontradoException ex = assertThrows(
                 PsicologoNoEncontradoException.class,
-                () -> service.startChat(new StartChatRequest(psicologoInexistente)));
+                () -> service.startChat(req));
         assertTrue(ex.getMessage().contains(psicologoInexistente.toString()));
         assertTrue(repository.findActiveByPsychologist(psicologoInexistente).isEmpty());
     }
@@ -83,10 +84,11 @@ class ChatSessionAppServiceImplTest {
     void startChat_usuarioConRolEstudiante_lanzaIllegalArgumentException() {
         UUID estudianteId = UUID.randomUUID();
         registrarUsuario(estudianteId, "ESTUDIANTE", true);
+        StartChatRequest req = new StartChatRequest(estudianteId);
 
         IllegalArgumentException ex = assertThrows(
                 IllegalArgumentException.class,
-                () -> service.startChat(new StartChatRequest(estudianteId)));
+                () -> service.startChat(req));
         assertTrue(ex.getMessage().contains("PSICOLOGO"));
         assertTrue(repository.findActiveByPsychologist(estudianteId).isEmpty());
     }
@@ -95,10 +97,11 @@ class ChatSessionAppServiceImplTest {
     void startChat_psicologoInactivo_lanzaIllegalArgumentException() {
         UUID psicologoInactivoId = UUID.randomUUID();
         registrarUsuario(psicologoInactivoId, "PSICOLOGO", false);
+        StartChatRequest req = new StartChatRequest(psicologoInactivoId);
 
         IllegalArgumentException ex = assertThrows(
                 IllegalArgumentException.class,
-                () -> service.startChat(new StartChatRequest(psicologoInactivoId)));
+                () -> service.startChat(req));
         assertTrue(ex.getMessage().contains("activo"));
         assertTrue(repository.findActiveByPsychologist(psicologoInactivoId).isEmpty());
     }

@@ -54,10 +54,13 @@ class AutenticacionAppServiceImplTest {
 
     @Test
     void loginRechazaUsuarioInexistenteContrasenaIncorrectaEInactivoConMensajeGenerico() {
+        LoginCommand cmdNoExiste = new LoginCommand("99999999", "Password123*", "127.0.0.1");
         AutenticacionException exNoExiste = assertThrows(AutenticacionException.class,
-                () -> service.iniciarSesion(new LoginCommand("99999999", "Password123*", "127.0.0.1")));
+                () -> service.iniciarSesion(cmdNoExiste));
+
+        LoginCommand cmdClaveMala = new LoginCommand("20214567", "ClaveIncorrecta", "127.0.0.1");
         AutenticacionException exClaveMala = assertThrows(AutenticacionException.class,
-                () -> service.iniciarSesion(new LoginCommand("20214567", "ClaveIncorrecta", "127.0.0.1")));
+                () -> service.iniciarSesion(cmdClaveMala));
 
         Usuario inactivo = new Usuario(
                 UUID.randomUUID(),
@@ -68,8 +71,9 @@ class AutenticacionAppServiceImplTest {
                 false
         );
         usuarioRepo.guardar(inactivo);
+        LoginCommand cmdInactivo = new LoginCommand("20249999", "ClaveValida1", "127.0.0.1");
         AutenticacionException exInactivo = assertThrows(AutenticacionException.class,
-                () -> service.iniciarSesion(new LoginCommand("20249999", "ClaveValida1", "127.0.0.1")));
+                () -> service.iniciarSesion(cmdInactivo));
 
         assertEquals(exNoExiste.getMessage(), exClaveMala.getMessage());
         assertEquals(exNoExiste.getMessage(), exInactivo.getMessage());
@@ -87,25 +91,28 @@ class AutenticacionAppServiceImplTest {
         LoginResult login = service.iniciarSesion(new LoginCommand("20251234", "Clave2025*", "127.0.0.1"));
         assertEquals(creado.id(), login.estudianteId());
 
-        assertThrows(UsuarioYaExisteException.class, () -> service.registrarUsuario(
-                new RegistrarUsuarioCommand("20251234", "Otra Persona", "Clave2025*", "ESTUDIANTE")));
+        RegistrarUsuarioCommand cmdDuplicado = new RegistrarUsuarioCommand(
+                "20251234", "Otra Persona", "Clave2025*", "ESTUDIANTE");
+        assertThrows(UsuarioYaExisteException.class, () -> service.registrarUsuario(cmdDuplicado));
     }
 
     @Test
     void cerrarSesionAjenaLanza403SinMutarEstadoEInexistenteLanza404() {
         LoginResult loginEst = service.iniciarSesion(new LoginCommand("20214567", "Password123*", "127.0.0.1"));
         LoginResult loginPsico = service.iniciarSesion(new LoginCommand("10000001", "Psico123*", "127.0.0.1"));
+        String tokenEst = loginEst.token();
+        UUID sesionPsicoId = loginPsico.sessionId();
 
         assertThrows(AccesoDenegadoException.class,
-                () -> service.cerrarSesion(loginEst.token(), loginPsico.sessionId()));
+                () -> service.cerrarSesion(tokenEst, sesionPsicoId));
 
-        Sesion sesionPsico = sesionRepo.buscarPorId(loginPsico.sessionId()).orElseThrow();
+        Sesion sesionPsico = sesionRepo.buscarPorId(sesionPsicoId).orElseThrow();
         assertTrue(sesionPsico.isActiva());
-        assertEquals("20214567", service.obtenerUsuarioAutenticado(loginEst.token()).codigoUniversitario());
+        assertEquals("20214567", service.obtenerUsuarioAutenticado(tokenEst).codigoUniversitario());
 
         UUID idInexistente = UUID.randomUUID();
         assertThrows(SesionNoEncontradaException.class,
-                () -> service.cerrarSesion(loginEst.token(), idInexistente));
+                () -> service.cerrarSesion(tokenEst, idInexistente));
     }
 
     @Test

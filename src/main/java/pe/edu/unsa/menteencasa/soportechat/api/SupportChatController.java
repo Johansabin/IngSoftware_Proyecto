@@ -43,7 +43,10 @@ public class SupportChatController {
     public ChatSessionResponse sendMessage(
             @PathVariable UUID chatId,
             @RequestBody SendMessageHttpRequest request) {
-        if (request != null && request.getSenderRole() == SenderRole.PSYCHOLOGIST) {
+        if (request == null) {
+            throw new IllegalArgumentException("El cuerpo de la solicitud es obligatorio");
+        }
+        if (request.getSenderRole() == SenderRole.PSYCHOLOGIST) {
             AutorizacionRequestHelper.verificarRol(ROL_PSICOLOGO);
         }
         chatSessionAppService.sendMessage(new SendMessageRequest(

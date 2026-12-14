@@ -17,10 +17,12 @@ import java.util.NoSuchElementException;
 @RestControllerAdvice(assignableTypes = RecordatorioController.class)
 public class NotificacionesExceptionHandler {
 
+    private static final String KEY_ERROR = "error";
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleBadRequest(IllegalArgumentException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(Map.of("error", ex.getMessage() != null ? ex.getMessage() : "Solicitud invalida"));
+                .body(Map.of(KEY_ERROR, ex.getMessage() != null ? ex.getMessage() : "Solicitud invalida"));
     }
 
     @ExceptionHandler(AccesoDenegadoException.class)
@@ -29,7 +31,7 @@ public class NotificacionesExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(Map.of(
                         "codigo", "ACCESO_DENEGADO",
-                        "error", mensaje,
+                        KEY_ERROR, mensaje,
                         "mensaje", mensaje));
     }
 
@@ -40,6 +42,6 @@ public class NotificacionesExceptionHandler {
     })
     public ResponseEntity<Map<String, String>> handleNotFound(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(Map.of("error", ex.getMessage() != null ? ex.getMessage() : "Recurso no encontrado"));
+                .body(Map.of(KEY_ERROR, ex.getMessage() != null ? ex.getMessage() : "Recurso no encontrado"));
     }
 }

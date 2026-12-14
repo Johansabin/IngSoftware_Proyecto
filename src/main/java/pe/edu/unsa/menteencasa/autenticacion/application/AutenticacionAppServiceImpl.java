@@ -13,7 +13,6 @@ import pe.edu.unsa.menteencasa.comun.AccesoDenegadoException;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.UUID;
 
 public class AutenticacionAppServiceImpl implements AutenticacionAppService {
