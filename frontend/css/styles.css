@@ -60,12 +60,16 @@ button, input, select, textarea {
   display: none !important;
 }
 
+.status:empty {
+  display: none;
+}
+
 .login-view {
   align-items: center;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  padding-top: 152px;
+  padding-top: 96px;
 }
 
 .brand {
@@ -75,8 +79,9 @@ button, input, select, textarea {
 }
 
 .avatar {
+  flex-shrink: 0;
   height: 88px;
-  margin-bottom: 38px;
+  margin-bottom: 28px;
   position: relative;
   width: 88px;
 }

@@ -22,10 +22,9 @@
             <button id="btnToggleRegister" type="button" style="background:none;border:none;color:inherit;text-decoration:underline;cursor:pointer;padding:0;font:inherit;">Crear cuenta</button>
           </div>
           <button class="login-button" type="submit">INGRESAR</button>
-          <div id="loginStatus" class="status" role="status" style="margin-top:8px;"></div>
         </form>
 
-        <form id="registerForm" class="login-form hidden" style="margin-top:12px;">
+        <form id="registerForm" class="login-form hidden">
           <input id="regCodigo" class="field" placeholder="Código (8 dígitos)" required>
           <input id="regNombre" class="field" placeholder="Nombre completo" required>
           <input id="regPassword" class="field" type="password" placeholder="Contraseña (mín. 6)" required>
@@ -34,7 +33,10 @@
             <option value="PSICOLOGO">PSICOLOGO</option>
           </select>
           <button class="login-button" type="submit">REGISTRARME</button>
+          <button id="btnBackToLogin" type="button" style="background:none;border:none;color:#111;text-decoration:underline;cursor:pointer;margin-top:12px;font-size:12px;">Volver a iniciar sesión</button>
         </form>
+
+        <div id="loginStatus" class="status" role="status" style="margin-top:12px;width:250px;"></div>
       </main>
 
       <main id="dashboardView" class="view hidden">
@@ -205,7 +207,14 @@
     }
 
     document.getElementById('btnToggleRegister').addEventListener('click', () => {
-      registerForm.classList.toggle('hidden');
+      loginForm.classList.add('hidden');
+      registerForm.classList.remove('hidden');
+      loginStatus.textContent = '';
+    });
+
+    document.getElementById('btnBackToLogin').addEventListener('click', () => {
+      registerForm.classList.add('hidden');
+      loginForm.classList.remove('hidden');
       loginStatus.textContent = '';
     });
 
@@ -225,6 +234,7 @@
         document.getElementById('email').value = creado.codigoUniversitario;
         document.getElementById('password').value = document.getElementById('regPassword').value;
         registerForm.classList.add('hidden');
+        loginForm.classList.remove('hidden');
         loginStatus.textContent = `Cuenta creada para ${creado.nombreCompleto} (${creado.rol}). Ahora presiona INGRESAR.`;
       } catch (error) {
         loginStatus.textContent = error.detail || error.message;
