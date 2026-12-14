@@ -12,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
 import pe.edu.unsa.menteencasa.autenticacion.application.JwtClaims;
 import pe.edu.unsa.menteencasa.autenticacion.application.JwtTokenPort;
+import pe.edu.unsa.menteencasa.comun.AutorizacionRequestHelper;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -19,8 +20,9 @@ import java.util.Objects;
 import java.util.Optional;
 
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
-    public static final String ATTR_JWT_CLAIMS = "menteencasa.jwt.claims";
-    public static final String ATTR_ESTUDIANTE_ID = "menteencasa.estudianteId";
+    public static final String ATTR_JWT_CLAIMS = AutorizacionRequestHelper.ATTR_JWT_CLAIMS;
+    public static final String ATTR_ESTUDIANTE_ID = AutorizacionRequestHelper.ATTR_ESTUDIANTE_ID;
+    public static final String ATTR_ROL = AutorizacionRequestHelper.ATTR_ROL;
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtTokenPort jwtTokenPort;
@@ -32,10 +34,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        if (HttpMethod.OPTIONS.matches(request.getMethod())) return true;
+        if (HttpMethod.OPTIONS.matches(request.getMethod())) {
+            return true;
+        }
         String path = request.getRequestURI();
-        if (path == null || !path.startsWith("/api/v1/")) return true;
-        return "/api/v1/auth/login".equals(path);
+        if (path == null || !path.startsWith("/api/v1/")) {
+            return true;
+        }
+        return "/api/v1/auth/login".equals(path) || "/api/v1/auth/register".equals(path);
     }
 
     @Override
@@ -52,8 +58,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
         JwtClaims claims = claimsOpt.get();
-        request.setAttribute(ATTR_JWT_CLAIMS, claims);
-        request.setAttribute(ATTR_ESTUDIANTE_ID, claims.estudianteId());
+        request.setAttribute(AutorizacionRequestHelper.ATTR_JWT_CLAIMS, claims);
+        request.setAttribute(AutorizacionRequestHelper.ATTR_ESTUDIANTE_ID, claims.estudianteId());
+        request.setAttribute(AutorizacionRequestHelper.ATTR_ROL, claims.rol());
         chain.doFilter(request, response);
     }
 

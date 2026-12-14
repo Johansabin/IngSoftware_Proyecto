@@ -6,6 +6,7 @@ public record JwtClaims(
         UUID tokenId,
         UUID estudianteId,
         String codigoUniversitario,
+        String rol,
         long issuedAtEpochSeconds,
         long expiresAtEpochSeconds
 ) {}

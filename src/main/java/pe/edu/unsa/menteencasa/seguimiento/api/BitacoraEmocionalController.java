@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import pe.edu.unsa.menteencasa.comun.AccesoDenegadoException;
+import pe.edu.unsa.menteencasa.comun.AutorizacionRequestHelper;
 import pe.edu.unsa.menteencasa.seguimiento.application.BitacoraEmocionalAppService;
 import pe.edu.unsa.menteencasa.seguimiento.application.BitacoraNotFoundException;
 import pe.edu.unsa.menteencasa.seguimiento.application.RegistrarEmocionRequest;
@@ -42,6 +44,7 @@ public class BitacoraEmocionalController {
     public EmocionResponse registrarEmocion(
             @PathVariable UUID estudianteId,
             @RequestBody RegistrarEmocionHttpRequest request) {
+        AutorizacionRequestHelper.verificarPropietario(estudianteId);
         Objects.requireNonNull(request, "El cuerpo de la solicitud es obligatorio");
         Emocion registrada = bitacoraAppService.registrarEmocion(new RegistrarEmocionRequest(
                 estudianteId,
@@ -57,6 +60,7 @@ public class BitacoraEmocionalController {
             @PathVariable UUID estudianteId,
             @RequestParam(required = false) LocalDate desde,
             @RequestParam(required = false) LocalDate hasta) {
+        AutorizacionRequestHelper.verificarPropietario(estudianteId);
         if ((desde == null) != (hasta == null)) {
             throw new IllegalArgumentException(
                     "Los parametros 'desde' y 'hasta' deben enviarse juntos para filtrar por rango");
@@ -73,12 +77,21 @@ public class BitacoraEmocionalController {
     public ResumenSemanalResponse obtenerResumenSemanal(
             @PathVariable UUID estudianteId,
             @RequestParam LocalDate semana) {
+        AutorizacionRequestHelper.verificarPropietario(estudianteId);
         return new ResumenSemanalResponse(bitacoraAppService.obtenerResumenSemanal(estudianteId, semana));
     }
 
     @GetMapping("/{estudianteId}/patrones-estres")
     public List<String> detectarPatronesDeEstres(@PathVariable UUID estudianteId) {
+        AutorizacionRequestHelper.verificarPropietario(estudianteId);
         return bitacoraAppService.detectarPatronesDeEstres(estudianteId);
+    }
+
+    @ExceptionHandler(AccesoDenegadoException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ErrorResponse manejarAccesoDenegado(AccesoDenegadoException ex) {
+        String mensaje = ex.getMessage() != null ? ex.getMessage() : "Acceso denegado.";
+        return new ErrorResponse("ACCESO_DENEGADO", mensaje);
     }
 
     @ExceptionHandler(BitacoraNotFoundException.class)

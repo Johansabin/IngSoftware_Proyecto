@@ -10,6 +10,8 @@ public record LoginResult(
         UUID sessionId,
         UUID estudianteId,
         String codigoUniversitario,
+        String nombreCompleto,
+        String rol,
         LocalDateTime fechaInicio,
         boolean activa
 ) {}

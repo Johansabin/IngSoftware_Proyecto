@@ -44,10 +44,13 @@ public class HmacJwtTokenProvider implements JwtTokenPort {
     }
 
     @Override
-    public String generarToken(UUID estudianteId, String codigoUniversitario) {
+    public String generarToken(UUID estudianteId, String codigoUniversitario, String rol) {
         Objects.requireNonNull(estudianteId, "estudianteId es obligatorio");
         if (codigoUniversitario == null || codigoUniversitario.isBlank()) {
             throw new IllegalArgumentException("codigoUniversitario es obligatorio");
+        }
+        if (rol == null || rol.isBlank()) {
+            throw new IllegalArgumentException("rol es obligatorio");
         }
         long now = Instant.now(clock).getEpochSecond();
         long exp = now + expirationSeconds;
@@ -57,6 +60,7 @@ public class HmacJwtTokenProvider implements JwtTokenPort {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("sub", codigoUniversitario.trim());
         payload.put("estudianteId", estudianteId.toString());
+        payload.put("rol", rol.trim());
         payload.put("jti", tokenId.toString());
         payload.put("iat", now);
         payload.put("exp", exp);
@@ -87,10 +91,13 @@ public class HmacJwtTokenProvider implements JwtTokenPort {
             Map<String, Object> payload = objectMapper.readValue(URL_DECODER.decode(parts[1]), new TypeReference<>() {});
             String sub = Objects.toString(payload.get("sub"), null);
             String estStr = Objects.toString(payload.get("estudianteId"), null);
+            String rol = Objects.toString(payload.get("rol"), null);
             String jtiStr = Objects.toString(payload.get("jti"), null);
             Number iatNum = (Number) payload.get("iat");
             Number expNum = (Number) payload.get("exp");
-            if (sub == null || estStr == null || jtiStr == null || iatNum == null || expNum == null) return Optional.empty();
+            if (sub == null || estStr == null || rol == null || rol.isBlank() || jtiStr == null || iatNum == null || expNum == null) {
+                return Optional.empty();
+            }
 
             long now = Instant.now(clock).getEpochSecond();
             long exp = expNum.longValue();
@@ -100,7 +107,7 @@ public class HmacJwtTokenProvider implements JwtTokenPort {
             tokensRevocados.entrySet().removeIf(entry -> entry.getValue() <= now);
             if (tokensRevocados.containsKey(tokenId)) return Optional.empty();
 
-            return Optional.of(new JwtClaims(tokenId, UUID.fromString(estStr), sub, iatNum.longValue(), exp));
+            return Optional.of(new JwtClaims(tokenId, UUID.fromString(estStr), sub, rol, iatNum.longValue(), exp));
         } catch (Exception e) {
             return Optional.empty();
         }

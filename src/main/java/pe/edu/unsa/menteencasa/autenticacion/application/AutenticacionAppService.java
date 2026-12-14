@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 public interface AutenticacionAppService {
+    UsuarioResumenDto registrarUsuario(RegistrarUsuarioCommand command);
     LoginResult iniciarSesion(LoginCommand command);
     void cerrarSesion(String bearerToken, UUID sessionId);
     JwtClaims obtenerUsuarioAutenticado(String bearerToken);

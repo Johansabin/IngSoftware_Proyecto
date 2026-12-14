@@ -27,6 +27,15 @@ public class Sesion {
     }
 
     public Sesion(String codigoUsuario, String ipOrigen, Clock clock) {
+        this(resolverEstudianteIdSeguro(codigoUsuario), codigoUsuario, ipOrigen, clock);
+    }
+
+    public Sesion(UUID estudianteId, String codigoUsuario, String ipOrigen) {
+        this(estudianteId, codigoUsuario, ipOrigen, Clock.system(ZoneOffset.UTC));
+    }
+
+    public Sesion(UUID estudianteId, String codigoUsuario, String ipOrigen, Clock clock) {
+        this.estudianteId = Objects.requireNonNull(estudianteId, "El ID del usuario es obligatorio.");
         if (codigoUsuario == null || codigoUsuario.isBlank()) {
             throw new IllegalArgumentException("El código de usuario no puede ser nulo o vacío.");
         }
@@ -34,14 +43,19 @@ public class Sesion {
             throw new IllegalArgumentException("La dirección IP de origen no puede ser nula o vacía.");
         }
         Objects.requireNonNull(clock, "El reloj no puede ser nulo.");
-        String codigoLimpio = codigoUsuario.trim();
         this.id = UUID.randomUUID();
-        this.estudianteId = generarEstudianteIdDeterministico(codigoLimpio);
-        this.codigoUsuario = codigoLimpio;
+        this.codigoUsuario = codigoUsuario.trim();
         this.ipOrigen = ipOrigen.trim();
         this.auditoria = new DatosAuditoria(clock);
         this.fechaInicio = this.auditoria.getCreadoEn();
         this.activa = true;
+    }
+
+    private static UUID resolverEstudianteIdSeguro(String codigoUsuario) {
+        if (codigoUsuario == null || codigoUsuario.isBlank()) {
+            throw new IllegalArgumentException("El código de usuario no puede ser nulo o vacío.");
+        }
+        return generarEstudianteIdDeterministico(codigoUsuario.trim());
     }
 
     public static UUID generarEstudianteIdDeterministico(String codigoUsuario) {

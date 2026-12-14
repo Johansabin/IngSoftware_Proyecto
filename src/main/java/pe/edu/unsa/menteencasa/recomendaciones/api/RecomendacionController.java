@@ -1,5 +1,6 @@
 package pe.edu.unsa.menteencasa.recomendaciones.api;
 
+import pe.edu.unsa.menteencasa.comun.AutorizacionRequestHelper;
 import pe.edu.unsa.menteencasa.recomendaciones.application.CrearRecomendacionRequest;
 import pe.edu.unsa.menteencasa.recomendaciones.application.RecomendacionAppService;
 import org.springframework.http.HttpStatus;
@@ -36,6 +37,7 @@ public class RecomendacionController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public RecomendacionResponse crear(@RequestBody CrearRecomendacionHttpRequest request) {
+        AutorizacionRequestHelper.verificarRol("PSICOLOGO");
         UUID id = recomendacionAppService.crearRecomendacion(new CrearRecomendacionRequest(
                 request.getTitulo(),
                 request.getContenido(),
@@ -74,6 +76,7 @@ public class RecomendacionController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void eliminar(@PathVariable UUID id) {
+        AutorizacionRequestHelper.verificarRol("PSICOLOGO");
         recomendacionAppService.eliminarRecomendacion(id);
     }
 }
