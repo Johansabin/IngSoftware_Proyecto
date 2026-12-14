@@ -112,7 +112,7 @@ export function mountNotificaciones(container, options = {}) {
         <p>Programa recordatorios para mantener tus hábitos de registro emocional.</p>
       </header>
 
-      <div id="notif-status" role="status" aria-live="polite"></div>
+      <div id="notif-status" class="status" role="status" aria-live="polite"></div>
 
       <form id="notif-form">
         <div>
@@ -146,9 +146,14 @@ export function mountNotificaciones(container, options = {}) {
   const refreshBtn = container.querySelector('#notif-refresh');
   const listEl = container.querySelector('#notif-list');
 
+  const manana = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const pad = (n) => String(n).padStart(2, '0');
+  fechaInput.value = `${manana.getFullYear()}-${pad(manana.getMonth() + 1)}-${pad(manana.getDate())}T09:00`;
+
   function setStatus(message, isError = false) {
     statusEl.textContent = message;
     statusEl.dataset.state = isError ? 'error' : 'info';
+    statusEl.classList.toggle('error', isError);
   }
 
   async function cargarLista() {
@@ -173,15 +178,19 @@ export function mountNotificaciones(container, options = {}) {
             .map(
               (item) => `
             <li data-id="${escapeHtml(item.id)}">
-              <strong>${escapeHtml(item.mensaje)}</strong>
-              <span> — ${escapeHtml(item.fechaProgramada)}</span>
-              <span> [${item.activo ? 'Activo' : 'Inactivo'}]</span>
-              ${
-                item.activo
-                  ? `<button type="button" data-action="desactivar" data-id="${escapeHtml(item.id)}">Desactivar</button>`
-                  : ''
-              }
-              <button type="button" data-action="eliminar" data-id="${escapeHtml(item.id)}">Eliminar</button>
+              <div class="notif-header">
+                <strong>${escapeHtml(item.mensaje)}</strong>
+                <small>${item.activo ? 'Activo' : 'Inactivo'}</small>
+              </div>
+              <p class="notif-date">${escapeHtml(String(item.fechaProgramada || '').replace('T', ' '))}</p>
+              <div class="notif-actions">
+                ${
+                  item.activo
+                    ? `<button type="button" data-action="desactivar" data-id="${escapeHtml(item.id)}">Desactivar</button>`
+                    : ''
+                }
+                <button type="button" data-action="eliminar" data-id="${escapeHtml(item.id)}">Eliminar</button>
+              </div>
             </li>
           `
             )

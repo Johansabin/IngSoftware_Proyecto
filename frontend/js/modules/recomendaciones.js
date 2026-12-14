@@ -7,7 +7,8 @@
 
 const BASE = '/api/v1/recomendaciones';
 
-export function mount(contenedor, { api }) {
+export function mount(contenedor, { api, rol } = {}) {
+  const puedeGestionar = !rol || rol === 'PSICOLOGO';
   contenedor.innerHTML = `
     <section class="modulo">
       <h2>Recomendaciones de bienestar</h2>
@@ -20,15 +21,17 @@ export function mount(contenedor, { api }) {
         <button type="button" data-id="actividades">Actividades sugeridas</button>
       </form>
       <datalist id="bc4-tipos"><option value="CONSEJO"><option value="ACTIVIDAD"></datalist>
-      <p data-id="estado" role="status"></p>
+      <p data-id="estado" class="status" role="status"></p>
       <ul data-id="lista"></ul>
-      <h3>Nueva recomendación</h3>
-      <form data-id="nueva">
-        <label>Título <input name="titulo" required></label>
-        <label>Contenido <textarea name="contenido" required></textarea></label>
-        <label>Tipo <input name="tipo" list="bc4-tipos" required></label>
-        <button type="submit">Guardar</button>
-      </form>
+      ${puedeGestionar ? `
+        <h3>Nueva recomendación</h3>
+        <form data-id="nueva">
+          <label>Título <input name="titulo" required></label>
+          <label>Contenido <textarea name="contenido" required></textarea></label>
+          <label>Tipo <input name="tipo" list="bc4-tipos" required></label>
+          <button type="submit">Guardar</button>
+        </form>
+      ` : '<p class="role-hint">Solo el equipo de psicología puede publicar o eliminar recomendaciones.</p>'}
     </section>`;
 
   const $ = (id) => contenedor.querySelector(`[data-id="${id}"]`);
@@ -46,21 +49,25 @@ export function mount(contenedor, { api }) {
 
   function tarjeta(r) {
     const item = document.createElement('li');
-    const borrar = crear('button', 'Eliminar');
-    borrar.type = 'button';
-    borrar.setAttribute('aria-label', `Eliminar ${r.titulo}`);
-    borrar.addEventListener('click', () =>
-      ejecutar(async () => {
-        await api(`${BASE}/${encodeURIComponent(r.id)}`, { method: 'DELETE' });
-        await cargar(rutaActual);
-      }));
-    item.append(crear('strong', r.titulo), crear('small', r.tipo), crear('p', r.contenido), borrar);
+    item.append(crear('strong', r.titulo), crear('small', r.tipo), crear('p', r.contenido));
+    if (puedeGestionar) {
+      const borrar = crear('button', 'Eliminar');
+      borrar.type = 'button';
+      borrar.setAttribute('aria-label', `Eliminar ${r.titulo}`);
+      borrar.addEventListener('click', () =>
+        ejecutar(async () => {
+          await api(`${BASE}/${encodeURIComponent(r.id)}`, { method: 'DELETE' });
+          await cargar(rutaActual);
+        }));
+      item.append(borrar);
+    }
     return item;
   }
 
   async function cargar(ruta) {
     rutaActual = ruta;
     const consulta = ++ultimaConsulta;
+    estado.classList.remove('error');
     estado.textContent = 'Cargando...';
     lista.replaceChildren();
     const datos = await api(ruta);
@@ -71,8 +78,10 @@ export function mount(contenedor, { api }) {
 
   async function ejecutar(accion) {
     try {
+      estado.classList.remove('error');
       await accion();
     } catch (error) {
+      estado.classList.add('error');
       estado.textContent = error.status === 401
         ? 'Tu sesión expiró. Vuelve a iniciar sesión.'
         : error.detail || 'No se pudo completar la operación.';
@@ -89,18 +98,21 @@ export function mount(contenedor, { api }) {
     ejecutar(() => cargar(BASE));
   });
   $('actividades').addEventListener('click', () => ejecutar(() => cargar(`${BASE}/actividades`)));
-  $('nueva').addEventListener('submit', (evento) => {
-    evento.preventDefault();
-    const formulario = evento.target;
-    const boton = formulario.querySelector('button');
-    boton.disabled = true; // evita duplicados por doble clic
-    ejecutar(async () => {
-      await api(BASE, { method: 'POST', body: Object.fromEntries(new FormData(formulario)) });
-      formulario.reset();
-      $('filtro').reset();
-      await cargar(BASE);
-    }).finally(() => { boton.disabled = false; });
-  });
+  const formNueva = $('nueva');
+  if (formNueva) {
+    formNueva.addEventListener('submit', (evento) => {
+      evento.preventDefault();
+      const formulario = evento.target;
+      const boton = formulario.querySelector('button');
+      boton.disabled = true; // evita duplicados por doble clic
+      ejecutar(async () => {
+        await api(BASE, { method: 'POST', body: Object.fromEntries(new FormData(formulario)) });
+        formulario.reset();
+        $('filtro').reset();
+        await cargar(BASE);
+      }).finally(() => { boton.disabled = false; });
+    });
+  }
 
   ejecutar(() => cargar(BASE));
 }

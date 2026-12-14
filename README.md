@@ -45,7 +45,7 @@ Brindar a los estudiantes universitarios una herramienta digital segura y modula
 
 ### Funcionalidades de alto nivel (Casos de Uso)
 
-- **Autenticación institucional (BC1):** inicio y cierre de sesión validando credenciales universitarias sin almacenar ni loguear contraseñas en texto plano.
+- **Autenticación institucional (BC1):** registro público de usuarios (`ESTUDIANTE` y `PSICOLOGO`), inicio y cierre de sesión validando usuarios reales con contraseñas protegidas mediante hash `PBKDF2WithHmacSHA256` con sal aleatoria y emisión de JWT HS256 con rol.
 - **Seguimiento emocional (BC2):** registro diario de emociones, consulta de historial, cálculo de resumen semanal y detección de patrones de estrés sostenido.
 - **Soporte mediante chat anónimo (BC3):** creación de sesiones anónimas con pseudónimo, envío de mensajes, cierre de sesión y listado de sesiones activas por psicólogo.
 - **Recomendaciones de bienestar (BC4):** creación, listado filtrado por tipo, consulta de actividades sugeridas y eliminación de recomendaciones.
@@ -68,8 +68,8 @@ El sistema se organiza en seis **Bounded Contexts** (DDD) independientes que se 
 
 | Módulo / Bounded Context | Paquete base | Entidades, Agregados y VOs clave |
 |---|---|---|
-| **Común** | `pe.edu.unsa.menteencasa.comun` | `DatosAuditoria` (clase compartida unificada) |
-| **BC1 – Autenticación** | `pe.edu.unsa.menteencasa.autenticacion` | `Sesion`, `CredencialesInstitucionales`, `SesionFactory`, `HmacJwtTokenProvider`, `JwtAuthenticationFilter` |
+| **Común** | `pe.edu.unsa.menteencasa.comun` | `DatosAuditoria`, `CorsConfig` (CORS global único), `AutorizacionRequestHelper`, `AccesoDenegadoException` |
+| **BC1 – Autenticación** | `pe.edu.unsa.menteencasa.autenticacion` | `Usuario`, `RolUsuario`, `Sesion`, `CredencialesInstitucionales`, `SesionFactory`, `Pbkdf2PasswordHasher`, `HmacJwtTokenProvider`, `JwtAuthenticationFilter`, `UsuarioConsultaApi` |
 | **BC2 – Seguimiento Emocional** | `pe.edu.unsa.menteencasa.seguimiento` | `BitacoraEmocional`, `Emocion`, `EscalaEmocional`, `CategoriaEmocional`, `ResumenSemanal`, `AnalisisEmocionalService` |
 | **BC3 – Soporte Chat** | `pe.edu.unsa.menteencasa.soportechat` | `ChatSession`, `Message`, `AnonymousPseudonym`, `ChatSessionStatus`, `SenderRole` |
 | **BC4 – Recomendaciones** | `pe.edu.unsa.menteencasa.recomendaciones` | `Recomendacion`, `TiposRecomendacion`, `RecomendacionFactory`, `RecomendacionService` |
@@ -88,15 +88,29 @@ El proyecto evoluciona de una arquitectura monolítica por capas hacia un **Mono
 
 ```text
 src/main/java/pe/edu/unsa/menteencasa/
-├── comun/                    # Objetos transversales compartidos (DatosAuditoria, CorsConfig)
-├── autenticacion/            # BC1 (api + JWT filter, application, domain, infrastructure)
-├── seguimiento/              # BC2 (api, application, domain, infrastructure)
-├── soportechat/              # BC3 (api, application, domain, infrastructure)
-├── recomendaciones/          # BC4 (api, application, domain, infrastructure)
-├── notificaciones/           # BC5 (api, application, domain, infrastructure)
-└── privacidad/               # BC6 (api, application, domain, infrastructure)
-frontend/                     # Cliente SPA desacoplado (HTML + CSS + JS)
+├── MenteEnCasaApplication.java  # Punto de entrada neutral del monolito Spring Boot
+├── comun/                       # Kernel transversal (DatosAuditoria, CorsConfig, AutorizacionRequestHelper)
+├── autenticacion/               # BC1 (api + JWT filter, application + UsuarioConsultaApi, domain, infrastructure)
+├── seguimiento/                 # BC2 (api, application, domain, infrastructure)
+├── soportechat/                 # BC3 (api, application, domain, infrastructure)
+├── recomendaciones/             # BC4 (api, application, domain, infrastructure)
+├── notificaciones/              # BC5 (api, application, domain, infrastructure)
+└── privacidad/                  # BC6 (api, application + PrivacidadConsultaApi, domain, infrastructure)
+frontend/                        # Cliente SPA desacoplado (HTML + CSS + JS)
 ```
+
+### Comunicación desacoplada entre módulos y Autorización (`403`)
+
+- **Contratos públicos en `application/` (sin acoplar `domain/` ni `infrastructure/`):**
+  - `autenticacion/application/UsuarioConsultaApi` expone `UsuarioResumenDto` (`id`, `codigoUniversitario`, `nombreCompleto`, `rol`, `activo`) sin exponer hashes ni entidades internas.
+  - **BC5 (`notificaciones`)** consulta `UsuarioConsultaApi` al crear recordatorios (`404` si el estudiante no existe).
+  - **BC3 (`soportechat`)** consulta `UsuarioConsultaApi` al iniciar un chat (`404` si el psicólogo no existe, `400` si está inactivo o no tiene rol `PSICOLOGO`).
+  - **BC6 (`privacidad`)** expone `PrivacidadConsultaApi` (`tieneConsentimientoVigente(estudianteId)`).
+- **Autorización transversal sin acoplar BCs a `autenticacion.api`:**
+  - `comun/AutorizacionRequestHelper` lee la identidad y rol propagados por `JwtAuthenticationFilter` y aplica rechazo **`403 Forbidden`**:
+    - Propiedad del `estudianteId` en **BC2**, **BC5** (incluyendo operaciones por `{id}`) y **BC6** (`POST /consentimientos`).
+    - Propiedad de `sessionId` en `POST /api/v1/auth/logout` (**BC1**).
+    - Control por rol `PSICOLOGO` en **BC3** (impide que un `ESTUDIANTE` suplante `PSYCHOLOGIST` o liste chats activos ajenos) y **BC4** (`POST`/`DELETE` restringidos a `PSICOLOGO`; `GET` abierto a autenticados).
 
 ### Reglas de capas (Inversión de Dependencias)
 
@@ -120,12 +134,23 @@ Todos los servicios REST exponen contratos JSON bajo el prefijo `/api/v1/**`, do
 - Contrato maestro consolidado: [`docs/openapi/openapi.yaml`](docs/openapi/openapi.yaml)
 - Contratos individuales: [`openapi-bc1.yaml`](docs/openapi/openapi-bc1.yaml), [`openapi-bc2.yaml`](docs/openapi/openapi-bc2.yaml), [`openapi-bc3.yaml`](docs/openapi/openapi-bc3.yaml), [`openapi-bc4.yaml`](docs/openapi/openapi-bc4.yaml), [`openapi-bc5.yaml`](docs/openapi/openapi-bc5.yaml), [`openapi-bc6.yaml`](docs/openapi/openapi-bc6.yaml).
 
-### BC1 — Autenticación JWT (`/api/v1/auth`)
-**Propósito:** Validar credenciales institucionales, emitir tokens JWT HS256 (`Authorization: Bearer <token>`) y proteger los endpoints `/api/v1/**`.
-- `POST /api/v1/auth/login` — Body JSON (`codigoUniversitario`, `contrasena`, `ipOrigen`). Emite el token JWT Bearer (`200`), rechaza credenciales inválidas (`401`) o formato inválido (`400`).
-- `GET /api/v1/auth/me` — Header `Authorization: Bearer <token>`. Retorna los claims del estudiante autenticado (`200` / `401`).
-- `POST /api/v1/auth/logout` — Header `Authorization: Bearer <token>`. Revoca el token JWT y cierra la sesión (`200` / `401`).
-- **Modelos clave:** `Sesion`, `CredencialesInstitucionales`, `JwtClaims`, `HmacJwtTokenProvider`, `JwtAuthenticationFilter`.
+### BC1 — Autenticación JWT y Usuarios (`/api/v1/auth`)
+**Propósito:** Registrar usuarios reales con contraseñas protegidas (`PBKDF2WithHmacSHA256` + sal), emitir tokens JWT HS256 con rol (`ESTUDIANTE`/`PSICOLOGO`) y proteger los endpoints `/api/v1/**`.
+- `POST /api/v1/auth/register` — Público (sin JWT). Body JSON (`codigoUniversitario`, `nombreCompleto`, `contrasena`, `rol`). Registra un usuario real (`201`), rechaza duplicados (`409`) o formato inválido (`400`).
+- `POST /api/v1/auth/login` — Público (sin JWT). Body JSON (`codigoUniversitario`, `contrasena`, `ipOrigen`). Valida usuario activo + hash y emite JWT Bearer con rol (`200` / `401` genérico / `400`).
+- `GET /api/v1/auth/me` — Header `Authorization: Bearer <token>`. Retorna los claims (incluyendo `rol`) del usuario autenticado (`200` / `401`).
+- `POST /api/v1/auth/logout` — Header `Authorization: Bearer <token>`. Revoca el token JWT y cierra la sesión (`200` / `401` / `403` si intenta cerrar una sesión ajena / `404` si no existe).
+- **Modelos clave:** `Usuario`, `RolUsuario`, `Sesion`, `Pbkdf2PasswordHasher`, `UsuarioConsultaApi`, `JwtClaims`, `HmacJwtTokenProvider`, `JwtAuthenticationFilter`.
+
+#### Cuentas precargadas en memoria (para pruebas y exposición)
+
+| Código | Nombre | Rol | Contraseña | UUID |
+|---|---|---|---|---|
+| `20214567` | Diego Canqui | `ESTUDIANTE` | `Password123*` | Determinístico por código |
+| `20261234` | Diego Villanueva | `ESTUDIANTE` | `password` | Determinístico por código |
+| `10000001` | Dr. Rodrigo Rogers Maslow | `PSICOLOGO` | `Psico123*` | `11111111-1111-1111-1111-111111111111` |
+| `10000002` | Dr. Johan Jung Erikson | `PSICOLOGO` | `Psico123*` | `22222222-2222-2222-2222-222222222222` |
+| `10000003` | Dr. Luis Pavlov Skinner | `PSICOLOGO` | `Psico123*` | `44444444-4444-4444-4444-444444444444` |
 
 ### BC2 — Seguimiento Emocional (`/api/v1/seguimiento`)
 **Propósito:** Registrar emociones diarias, consultar el historial y calcular métricas semanales de bienestar.
@@ -137,7 +162,7 @@ Todos los servicios REST exponen contratos JSON bajo el prefijo `/api/v1/**`, do
 
 ### BC3 — Soporte Chat (`/api/v1/support-chats`)
 **Propósito:** Facilitar sesiones de chat anónimo entre estudiantes y psicólogos sin exponer identidad personal.
-- `POST /api/v1/support-chats` — Body JSON (`studentId`, `psychologistId`, `pseudonym`). Inicia una nueva sesión de chat anónimo.
+- `POST /api/v1/support-chats` — Body JSON (`psychologistId`). Inicia una nueva sesión de chat anónimo validando que el psicólogo exista y esté activo en BC1.
 - `GET /api/v1/support-chats/{chatId}` — Path `chatId` (UUID). Obtiene el detalle y mensajes de una sesión.
 - `POST /api/v1/support-chats/{chatId}/messages` — Path `chatId` (UUID) + Body JSON (`senderRole`, `content`). Envía un mensaje anónimo.
 - `POST /api/v1/support-chats/{chatId}/close` — Path `chatId` (UUID). Cierra una sesión activa.
@@ -147,11 +172,11 @@ Todos los servicios REST exponen contratos JSON bajo el prefijo `/api/v1/**`, do
 ### BC4 — Recomendaciones (`/api/v1/recomendaciones`)
 **Propósito:** Gestionar y filtrar el catálogo de recomendaciones y actividades de bienestar emocional.
 - `GET /api/v1/recomendaciones` — Query opcional `tipo`. Lista recomendaciones disponibles.
-- `POST /api/v1/recomendaciones` — Body JSON (`titulo`, `descripcion`, `tipo`). Crea una nueva recomendación.
+- `POST /api/v1/recomendaciones` — Body JSON (`titulo`, `contenido`, `tipo`). Crea una nueva recomendación (requiere rol `PSICOLOGO`).
 - `GET /api/v1/recomendaciones/actividades` — Lista actividades sugeridas ordenadas por título.
 - `GET /api/v1/recomendaciones/titulos` — Query `tipo`. Devuelve títulos únicos en mayúsculas.
 - `GET /api/v1/recomendaciones/{id}` — Path `id` (UUID). Consulta una recomendación por ID.
-- `DELETE /api/v1/recomendaciones/{id}` — Path `id` (UUID). Elimina una recomendación.
+- `DELETE /api/v1/recomendaciones/{id}` — Path `id` (UUID). Elimina una recomendación (requiere rol `PSICOLOGO`).
 - **Modelos clave:** `Recomendacion`, `TiposRecomendacion`, `RecomendacionResponse`.
 
 ### BC5 — Notificaciones (`/api/v1/notificaciones`)
@@ -166,7 +191,7 @@ Todos los servicios REST exponen contratos JSON bajo el prefijo `/api/v1/**`, do
 ### BC6 — Privacidad y Seguridad (`/api/v1/privacidad`)
 **Propósito:** Exponer la política de privacidad vigente y registrar el consentimiento informado del estudiante.
 - `GET /api/v1/privacidad/politica-vigente` — Retorna la política de privacidad vigente (`200` / `404`).
-- `POST /api/v1/privacidad/consentimientos` — Body JSON (`estudianteId`, `aceptado`). Registra la aceptación o rechazo de la política vigente (`200` / `400`).
+- `POST /api/v1/privacidad/consentimientos` — Body JSON (`estudianteId`, `aceptado`). Registra la aceptación o rechazo de la política vigente (`201` / `400`).
 - **Modelos clave:** `PoliticaPrivacidad`, `Consentimiento`, `PoliticaPrivacidadResponse`.
 
 ---
@@ -180,14 +205,13 @@ El pipeline declarativo está definido en [`Jenkinsfile`](Jenkinsfile) y separa 
 | 1 | **Checkout** | Git / GitHub | Descarga el código fuente y etiqueta el build con el hash corto del commit. |
 | 2 | **Verify Environment** | Maven + JDK 21 | Valida que el agente cuente con Maven y Java 21 antes de compilar. |
 | 3 | **Compile** | Maven (`clean test-compile`) | Compila fuentes principales y de prueba verificando dependencias en `pom.xml`. |
-| 4 | **Unit Tests** | JUnit 5 + Mockito | Ejecuta todas las pruebas unitarias y de controladores (`MockMvc`) y publica resultados JUnit XML en Jenkins. |
-| 5 | **Coverage Report** | JaCoCo (`0.8.15`) | Genera `target/site/jacoco/jacoco.xml` con la cobertura de código para auditoría y SonarQube. |
-| 6 | **Package** | Maven (`package -DskipTests`) | Empaqueta el JAR ejecutable de Spring Boot (`target/menteencasa-1.0.0.jar`). |
-| 7 | **Archive Artifact** | Jenkins Archive | Archiva y genera *fingerprint* del JAR antes del análisis estático. |
-| 8 | **Static Analysis (SonarQube)** | SonarQube + `sonar-maven-plugin` | Ejecuta el análisis estático con credencial segura `sonar-token` (Secret Text) reportando bugs, vulnerabilidades, code smells y cobertura JaCoCo. |
-| 9 | **API Tests (Postman / Newman)** | Postman BDD + Newman | Levanta el JAR empaquetado, ejecuta la colección [`postman/MenteEnCasa-APIs-BDD.postman_collection.json`](postman/MenteEnCasa-APIs-BDD.postman_collection.json) y publica resultados JUnit XML (`RUN_API_TESTS`). |
-| 10 | **Performance Tests (JMeter)** | Apache JMeter | Ejecuta el plan de carga `.jmx` en modo no-GUI contra el servicio y archiva el reporte HTML/JTL (`RUN_PERFORMANCE_TESTS`). |
-| 11 | **Security Tests (OWASP ZAP)** | OWASP ZAP | Ejecuta el escaneo baseline contra `http://localhost:8080` y archiva el reporte HTML (`RUN_SECURITY_TESTS`). |
+| 4 | **Unit Tests (JUnit + Mockito)** | JUnit 5 + Mockito | Ejecuta las pruebas unitarias, de controladores (`MockMvc`) e integración (`-DexcludedGroups=functional`) y publica JUnit XML en Jenkins. |
+| 5 | **Coverage Report (JaCoCo)** | JaCoCo (`0.8.15`) | Genera `target/site/jacoco/jacoco.xml` con la cobertura de código para auditoría y SonarQube. |
+| 6 | **Build Executable JAR** | Maven (`package -DskipTests`) | Empaqueta el JAR ejecutable de Spring Boot (`target/menteencasa-1.0.0.jar`). |
+| 7 | **Static Analysis (SonarQube)** | SonarQube + `sonar-maven-plugin` | Ejecuta el análisis estático con credencial segura `sonar-token` (Secret Text) reportando bugs, vulnerabilidades, code smells y cobertura JaCoCo. |
+| 8 | **Functional Tests (Selenium)** | JUnit 5 + Selenium | Ejecuta `MenteEnCasaSpaSeleniumTest` (`-Dgroups=functional`) sobre el SPA y publica resultados JUnit XML. |
+| 9 | **Start Application** | Spring Boot JAR | Levanta el JAR empaquetado en `http://localhost:8080` y espera hasta que el servidor responda listo. |
+| 10 | **API Tests (Postman / Newman)** | Postman BDD + Newman | Ejecuta la colección [`postman/MenteEnCasa-BC1-Autenticacion-BDD.postman_collection.json`](postman/MenteEnCasa-BC1-Autenticacion-BDD.postman_collection.json), publica JUnit XML y archiva los reportes (deteniendo el JAR en `post.always`). |
 
 ### Otras pruebas y evidencias del proyecto
 

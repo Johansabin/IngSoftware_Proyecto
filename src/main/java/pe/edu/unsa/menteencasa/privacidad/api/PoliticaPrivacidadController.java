@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import pe.edu.unsa.menteencasa.comun.AutorizacionRequestHelper;
 import pe.edu.unsa.menteencasa.privacidad.application.PoliticaPrivacidadAppService;
 import pe.edu.unsa.menteencasa.privacidad.domain.Consentimiento;
 
@@ -31,6 +32,7 @@ public class PoliticaPrivacidadController {
         if (request.getEstudianteId() == null) {
             throw new IllegalArgumentException("El id del estudiante es obligatorio");
         }
+        AutorizacionRequestHelper.verificarPropietario(request.getEstudianteId());
         if (request.getAceptado() == null) {
             throw new IllegalArgumentException("El campo aceptado es obligatorio");
         }

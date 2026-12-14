@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import pe.edu.unsa.menteencasa.comun.AutorizacionRequestHelper;
 import pe.edu.unsa.menteencasa.seguimiento.application.BitacoraEmocionalAppService;
 import pe.edu.unsa.menteencasa.seguimiento.application.BitacoraNotFoundException;
 import pe.edu.unsa.menteencasa.seguimiento.domain.AnalisisEmocionalService;
@@ -235,5 +236,89 @@ class BitacoraEmocionalControllerTest {
                         .content(payloadInvalido))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.codigo").value("SOLICITUD_INVALIDA"));
+    }
+
+    @Test
+    @DisplayName("HTTP /api/v1/seguimiento: devuelve 403 en los 4 endpoints si el estudiante autenticado es ajeno sin mutar datos")
+    void httpEndpointsV1_estudianteAjeno_devuelve403SinMutar() throws Exception {
+        UUID otroEstudianteId = UUID.randomUUID();
+        String payload = """
+                {
+                  "fecha": "2026-11-02",
+                  "tipo": "estres",
+                  "valorEscala": 8,
+                  "descripcion": "Intento ajeno"
+                }
+                """;
+
+        mockMvc.perform(post(BASE_URL + "/{estudianteId}/emociones", estudianteId)
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ESTUDIANTE_ID, otroEstudianteId)
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ROL, "ESTUDIANTE")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value("ACCESO_DENEGADO"))
+                .andExpect(jsonPath("$.mensaje").isNotEmpty());
+
+        assertTrue(controller.obtenerHistorial(estudianteId, null, null).isEmpty());
+
+        mockMvc.perform(get(BASE_URL + "/{estudianteId}/historial", estudianteId)
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ESTUDIANTE_ID, otroEstudianteId)
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ROL, "ESTUDIANTE"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value("ACCESO_DENEGADO"));
+
+        mockMvc.perform(get(BASE_URL + "/{estudianteId}/resumen-semanal", estudianteId)
+                        .param("semana", "2026-11-02")
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ESTUDIANTE_ID, otroEstudianteId)
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ROL, "ESTUDIANTE"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value("ACCESO_DENEGADO"));
+
+        mockMvc.perform(get(BASE_URL + "/{estudianteId}/patrones-estres", estudianteId)
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ESTUDIANTE_ID, otroEstudianteId)
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ROL, "ESTUDIANTE"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value("ACCESO_DENEGADO"));
+    }
+
+    @Test
+    @DisplayName("HTTP /api/v1/seguimiento: permite los 4 endpoints cuando el estudiante autenticado coincide con el propietario")
+    void httpEndpointsV1_propietarioCoincide_devuelve200Y201() throws Exception {
+        String payload = """
+                {
+                  "fecha": "2026-11-02",
+                  "tipo": "estres",
+                  "valorEscala": 8,
+                  "descripcion": "Carga academica"
+                }
+                """;
+
+        mockMvc.perform(post(BASE_URL + "/{estudianteId}/emociones", estudianteId)
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ESTUDIANTE_ID, estudianteId)
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ROL, "ESTUDIANTE")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.tipo").value("estres"));
+
+        mockMvc.perform(get(BASE_URL + "/{estudianteId}/historial", estudianteId)
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ESTUDIANTE_ID, estudianteId)
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ROL, "ESTUDIANTE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+
+        mockMvc.perform(get(BASE_URL + "/{estudianteId}/resumen-semanal", estudianteId)
+                        .param("semana", "2026-11-02")
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ESTUDIANTE_ID, estudianteId)
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ROL, "ESTUDIANTE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.promedioEstres").value(8.0));
+
+        mockMvc.perform(get(BASE_URL + "/{estudianteId}/patrones-estres", estudianteId)
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ESTUDIANTE_ID, estudianteId)
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ROL, "ESTUDIANTE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
     }
 }

@@ -68,12 +68,12 @@ function renderChatCard(chat) {
   `).join('');
 
   return `
-    <div class="chat-card">
+    <div class="chat-card" data-chat-id="${escapeHtml(chat.id)}" title="Clic para seleccionar este chat">
       <strong>Chat ${escapeHtml(chat.id)}</strong>
       <div>Estudiante: ${escapeHtml(chat.studentPseudonym)}</div>
-      <div>Psicologo: ${escapeHtml(chat.psychologistId)}</div>
+      <div>Psicólogo: ${escapeHtml(chat.psychologistId)}</div>
       <div>Estado: ${escapeHtml(chat.status)}</div>
-      ${messages || '<p>Sin mensajes todavia.</p>'}
+      ${messages || '<p>Sin mensajes todavía.</p>'}
     </div>
   `;
 }
@@ -88,16 +88,21 @@ export function mountChat(container, options = {}) {
     baseUrl: options.baseUrl || DEFAULT_BASE_URL,
     tokenProvider: options.getToken || getToken,
   };
+  const rolUsuario = options.rol || localStorage.getItem('rol_usuario') || 'ESTUDIANTE';
+  const esPsicologo = rolUsuario === 'PSICOLOGO';
+  const defaultPsychologistId = esPsicologo && options.estudianteId
+    ? options.estudianteId
+    : '22222222-2222-2222-2222-222222222222';
 
   container.innerHTML = `
-    <section class="module-chat" aria-label="Soporte Chat Anonimo">
+    <section class="module-chat" aria-label="Soporte Chat Anónimo">
       <div class="app-header">
         <p class="app-title">Soporte Chat</p>
-        <p class="app-subtitle">Sesion anonima con psicologo</p>
+        <p class="app-subtitle">Sesión anónima con psicólogo</p>
       </div>
 
-      <label for="psychologistId">ID de Psicologo (UUID)</label>
-      <input id="psychologistId" class="input" value="22222222-2222-2222-2222-222222222222">
+      <label for="psychologistId">ID de Psicólogo (UUID)</label>
+      <input id="psychologistId" class="input" value="${escapeHtml(defaultPsychologistId)}">
       <button id="btnStartChat" class="action" type="button">Crear chat</button>
 
       <label for="chatId">Chat ID</label>
@@ -105,8 +110,8 @@ export function mountChat(container, options = {}) {
 
       <label for="senderRole">Rol</label>
       <select id="senderRole" class="input">
-        <option value="STUDENT">Estudiante</option>
-        <option value="PSYCHOLOGIST">Psicologo</option>
+        <option value="STUDENT" ${esPsicologo ? '' : 'selected'}>Estudiante</option>
+        <option value="PSYCHOLOGIST" ${esPsicologo ? 'selected' : ''}>Psicólogo</option>
       </select>
 
       <label for="content">Mensaje</label>
@@ -116,7 +121,7 @@ export function mountChat(container, options = {}) {
       <button id="btnLoadActiveChats" class="action" type="button">Ver chats activos</button>
       <button id="btnCloseChat" class="action danger-action" type="button">Cerrar chat</button>
 
-      <div id="chatStatus" class="status" role="status" aria-live="polite">Listo para crear una sesion.</div>
+      <div id="chatStatus" class="status" role="status" aria-live="polite">Listo para iniciar o consultar una sesión.</div>
       <div id="chatResult"></div>
     </section>
   `;
@@ -128,14 +133,26 @@ export function mountChat(container, options = {}) {
   const chatStatus = container.querySelector('#chatStatus');
   const chatResult = container.querySelector('#chatResult');
 
+  function setStatus(message, isError = false) {
+    chatStatus.textContent = message;
+    chatStatus.classList.toggle('error', isError);
+  }
+
+  chatResult.addEventListener('click', (event) => {
+    const card = event.target.closest('.chat-card[data-chat-id]');
+    if (!card) return;
+    chatIdInput.value = card.dataset.chatId;
+    setStatus(`Chat seleccionado: ${card.dataset.chatId}`);
+  });
+
   container.querySelector('#btnStartChat').addEventListener('click', async () => {
     try {
       const chat = await startChat(psychologistInput.value.trim(), config);
       chatIdInput.value = chat.id;
       chatResult.innerHTML = renderChatCard(chat);
-      chatStatus.textContent = 'Chat creado correctamente.';
+      setStatus('Chat creado correctamente.');
     } catch (error) {
-      chatStatus.textContent = error.message;
+      setStatus(error.message, true);
     }
   });
 
@@ -148,9 +165,9 @@ export function mountChat(container, options = {}) {
         config
       );
       chatResult.innerHTML = renderChatCard(chat);
-      chatStatus.textContent = 'Mensaje enviado correctamente.';
+      setStatus('Mensaje enviado correctamente.');
     } catch (error) {
-      chatStatus.textContent = error.message;
+      setStatus(error.message, true);
     }
   });
 
@@ -159,10 +176,10 @@ export function mountChat(container, options = {}) {
       const chats = await loadActiveChats(psychologistInput.value.trim(), config);
       chatResult.innerHTML = chats.length
         ? chats.map(renderChatCard).join('')
-        : '<p>No hay chats activos para este psicologo.</p>';
-      chatStatus.textContent = 'Consulta completada.';
+        : '<p>No hay chats activos para este psicólogo.</p>';
+      setStatus(chats.length ? 'Consulta completada. Toca un chat para seleccionarlo.' : 'Consulta completada.');
     } catch (error) {
-      chatStatus.textContent = error.message;
+      setStatus(error.message, true);
     }
   });
 
@@ -170,9 +187,9 @@ export function mountChat(container, options = {}) {
     try {
       const chat = await closeChat(chatIdInput.value.trim(), config);
       chatResult.innerHTML = renderChatCard(chat);
-      chatStatus.textContent = 'Chat cerrado correctamente.';
+      setStatus('Chat cerrado correctamente.');
     } catch (error) {
-      chatStatus.textContent = error.message;
+      setStatus(error.message, true);
     }
   });
 }

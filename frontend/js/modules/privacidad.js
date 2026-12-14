@@ -14,7 +14,7 @@ export function mount(contenedor, { api, estudianteId }) {
       </article>
       <button type="button" data-id="aceptar" disabled>Acepto la política</button>
       <button type="button" data-id="rechazar" disabled>No acepto / revocar</button>
-      <p data-id="estado" role="status">Cargando...</p>
+      <p data-id="estado" class="status" role="status">Cargando...</p>
     </section>`;
 
   const $ = (id) => contenedor.querySelector(`[data-id="${id}"]`);
@@ -23,6 +23,7 @@ export function mount(contenedor, { api, estudianteId }) {
 
   function mostrarError(error) {
     const mensajes = { 401: 'Tu sesión expiró. Vuelve a iniciar sesión.' };
+    $('estado').classList.add('error');
     $('estado').textContent = mensajes[error.status] || error.detail || 'No se pudo completar la operación.';
   }
 
@@ -30,6 +31,7 @@ export function mount(contenedor, { api, estudianteId }) {
     habilitar(false);
     try {
       await api(`${BASE}/consentimientos`, { method: 'POST', body: { estudianteId, aceptado } });
+      $('estado').classList.remove('error');
       $('estado').textContent = aceptado
         ? 'Registramos que aceptas la política.'
         : 'Registramos que no aceptas la política.';

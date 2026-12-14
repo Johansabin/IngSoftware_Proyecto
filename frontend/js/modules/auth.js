@@ -2,16 +2,22 @@ const DEFAULT_BASE_URL = 'http://localhost:8080';
 const TOKEN_KEY = 'jwt_token';
 const ESTUDIANTE_ID_KEY = 'estudiante_id';
 const CODIGO_USUARIO_KEY = 'codigo_usuario';
+const ROL_USUARIO_KEY = 'rol_usuario';
+const NOMBRE_USUARIO_KEY = 'nombre_usuario';
 
 export function getToken() { return localStorage.getItem(TOKEN_KEY) || ''; }
 export function getEstudianteId() { return localStorage.getItem(ESTUDIANTE_ID_KEY) || ''; }
 export function getCodigoUsuario() { return localStorage.getItem(CODIGO_USUARIO_KEY) || ''; }
+export function getRol() { return localStorage.getItem(ROL_USUARIO_KEY) || ''; }
+export function getNombreUsuario() { return localStorage.getItem(NOMBRE_USUARIO_KEY) || ''; }
 export function isAuthenticated() { return Boolean(getToken()); }
 
 export function clearSessionStorage() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(ESTUDIANTE_ID_KEY);
   localStorage.removeItem(CODIGO_USUARIO_KEY);
+  localStorage.removeItem(ROL_USUARIO_KEY);
+  localStorage.removeItem(NOMBRE_USUARIO_KEY);
 }
 
 async function parseErrorMessage(response) {
@@ -36,6 +42,8 @@ export async function login(codigoUniversitario, contrasena, { baseUrl = DEFAULT
   if (data.codigoUniversitario || data.codigoUsuario) {
     localStorage.setItem(CODIGO_USUARIO_KEY, data.codigoUniversitario || data.codigoUsuario);
   }
+  if (data.rol) localStorage.setItem(ROL_USUARIO_KEY, data.rol);
+  if (data.nombreCompleto) localStorage.setItem(NOMBRE_USUARIO_KEY, data.nombreCompleto);
   return data;
 }
 

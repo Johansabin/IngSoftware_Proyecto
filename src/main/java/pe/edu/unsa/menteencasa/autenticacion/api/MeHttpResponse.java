@@ -6,6 +6,7 @@ public record MeHttpResponse(
         boolean autenticado,
         UUID estudianteId,
         String codigoUniversitario,
+        String rol,
         UUID tokenId,
         long expiraEn
 ) {}

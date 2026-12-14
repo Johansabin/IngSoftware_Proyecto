@@ -3,8 +3,10 @@ package pe.edu.unsa.menteencasa.privacidad.api;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -23,6 +25,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import pe.edu.unsa.menteencasa.comun.AutorizacionRequestHelper;
 import pe.edu.unsa.menteencasa.privacidad.application.PoliticaPrivacidadAppService;
 import pe.edu.unsa.menteencasa.privacidad.domain.Consentimiento;
 import pe.edu.unsa.menteencasa.privacidad.domain.PoliticaPrivacidad;
@@ -90,5 +93,51 @@ class PoliticaPrivacidadControllerTest {
         ArgumentCaptor<Consentimiento> captor = ArgumentCaptor.forClass(Consentimiento.class);
         verify(appService).registrarConsentimiento(eq(estudianteId), captor.capture());
         assertFalse(captor.getValue().isAceptado());
+    }
+
+    @Test
+    @DisplayName("POST consentimientos: devuelve 403 si estudiante autenticado intenta registrar consentimiento ajeno")
+    void registrarConsentimiento_estudianteAjeno_devuelve403SinMutar() throws Exception {
+        UUID estudianteAutenticado = UUID.randomUUID();
+        UUID estudianteObjetivo = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/v1/privacidad/consentimientos")
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ESTUDIANTE_ID, estudianteAutenticado)
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ROL, "ESTUDIANTE")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"estudianteId\":\"" + estudianteObjetivo + "\",\"aceptado\":true}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("ACCESO_DENEGADO"))
+                .andExpect(jsonPath("$.mensaje").isNotEmpty());
+
+        verifyNoInteractions(appService);
+    }
+
+    @Test
+    @DisplayName("POST consentimientos: devuelve 201 si el estudiante autenticado coincide con el propietario")
+    void registrarConsentimiento_propietarioCoincide_devuelve201() throws Exception {
+        UUID estudianteId = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/v1/privacidad/consentimientos")
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ESTUDIANTE_ID, estudianteId)
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ROL, "ESTUDIANTE")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"estudianteId\":\"" + estudianteId + "\",\"aceptado\":true}"))
+                .andExpect(status().isCreated());
+
+        verify(appService).registrarConsentimiento(eq(estudianteId), any(Consentimiento.class));
+    }
+
+    @Test
+    @DisplayName("GET politica-vigente: sigue accesible para cualquier usuario autenticado")
+    void politicaVigente_conUsuarioAutenticado_devuelve200() throws Exception {
+        PoliticaPrivacidad politica = new PoliticaPrivacidad("1.0", "Tratamiento de datos emocionales");
+        when(appService.obtenerPoliticaVigente()).thenReturn(politica);
+
+        mockMvc.perform(get("/api/v1/privacidad/politica-vigente")
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ESTUDIANTE_ID, UUID.randomUUID())
+                        .requestAttr(AutorizacionRequestHelper.ATTR_ROL, "ESTUDIANTE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value("1.0"));
     }
 }

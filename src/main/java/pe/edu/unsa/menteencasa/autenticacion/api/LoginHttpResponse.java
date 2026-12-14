@@ -12,6 +12,8 @@ public record LoginHttpResponse(
         UUID estudianteId,
         String codigoUsuario,
         String codigoUniversitario,
+        String nombreCompleto,
+        String rol,
         LocalDateTime fechaInicio,
         boolean activa
 ) {}

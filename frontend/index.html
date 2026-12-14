@@ -13,16 +13,40 @@
 
       <main id="loginView" class="view login-view">
         <div class="brand">MenteEnCasa</div>
+        <p class="brand-tagline">Tu espacio seguro de bienestar universitario</p>
         <div class="avatar" aria-hidden="true"></div>
+
         <form id="loginForm" class="login-form">
-          <input id="email" class="field" value="20261234" placeholder="Código institucional">
-          <input id="password" class="field" value="password" type="password" placeholder="Contraseña">
+          <label class="field-label" for="email">Código universitario</label>
+          <input id="email" class="field" value="20214567" placeholder="Ej. 20214567">
+          <label class="field-label" for="password">Contraseña</label>
+          <input id="password" class="field" value="Password123*" type="password" placeholder="Ingresa tu contraseña">
           <div class="login-options">
-            <span>Recordarme</span>
-            <span>¿Olvidaste tu clave?</span>
+            <span>Sesión protegida con JWT</span>
+            <button id="btnToggleRegister" class="link-button" type="button">Crear cuenta</button>
           </div>
           <button class="login-button" type="submit">INGRESAR</button>
         </form>
+
+        <form id="registerForm" class="login-form hidden">
+          <label class="field-label" for="regCodigo">Código universitario</label>
+          <input id="regCodigo" class="field" placeholder="8 dígitos (ej. 20259999)" required>
+          <label class="field-label" for="regNombre">Nombre completo</label>
+          <input id="regNombre" class="field" placeholder="Tu nombre y apellido" required>
+          <label class="field-label" for="regPassword">Contraseña</label>
+          <input id="regPassword" class="field" type="password" placeholder="Mínimo 6 caracteres" required>
+          <label class="field-label" for="regRol">Rol</label>
+          <select id="regRol" class="field">
+            <option value="ESTUDIANTE">Estudiante</option>
+            <option value="PSICOLOGO">Psicólogo</option>
+          </select>
+          <button class="login-button" type="submit">REGISTRARME</button>
+          <div style="text-align:center;margin-top:12px;">
+            <button id="btnBackToLogin" class="link-button" type="button">Volver a iniciar sesión</button>
+          </div>
+        </form>
+
+        <div id="loginStatus" class="status" role="status" style="width:100%;"></div>
       </main>
 
       <main id="dashboardView" class="view hidden">
@@ -39,24 +63,39 @@
         <h2 class="section-title">Módulos</h2>
         <div class="module-list">
           <button class="module-row" type="button" data-module="bc2">
-            <strong>BC2 Seguimiento Emocional</strong>
-            <span>Bitácora, emociones y resumen semanal.</span>
+            <span class="module-badge">BC2</span>
+            <span class="module-text">
+              <strong>Seguimiento Emocional</strong>
+              <span>Registra cómo te sientes y consulta tu historial.</span>
+            </span>
           </button>
           <button class="module-row" type="button" data-module="bc3">
-            <strong>BC3 Soporte Chat</strong>
-            <span>Chat anónimo con psicólogo.</span>
+            <span class="module-badge">BC3</span>
+            <span class="module-text">
+              <strong>Soporte Chat Anónimo</strong>
+              <span>Conversa de forma segura con un psicólogo.</span>
+            </span>
           </button>
           <button class="module-row" type="button" data-module="bc4">
-            <strong>BC4 Recomendaciones</strong>
-            <span>Recomendaciones de bienestar.</span>
+            <span class="module-badge">BC4</span>
+            <span class="module-text">
+              <strong>Recomendaciones</strong>
+              <span>Consejos y actividades de autocuidado.</span>
+            </span>
           </button>
           <button class="module-row" type="button" data-module="bc5">
-            <strong>BC5 Notificaciones</strong>
-            <span>Recordatorios programados.</span>
+            <span class="module-badge">BC5</span>
+            <span class="module-text">
+              <strong>Notificaciones</strong>
+              <span>Programa tus recordatorios de bienestar.</span>
+            </span>
           </button>
           <button class="module-row" type="button" data-module="bc6">
-            <strong>BC6 Privacidad</strong>
-            <span>Políticas y consentimientos.</span>
+            <span class="module-badge">BC6</span>
+            <span class="module-text">
+              <strong>Privacidad</strong>
+              <span>Consulta políticas y gestiona tu consentimiento.</span>
+            </span>
           </button>
         </div>
         <div id="dashboardStatus" class="status">Sesión iniciada.</div>
@@ -64,24 +103,35 @@
 
       <main id="moduleView" class="view hidden">
         <div class="top-actions">
-          <button id="btnTopBack" class="back-button" type="button">Volver</button>
+          <button id="btnTopBack" class="back-button" type="button">← Volver</button>
           <button id="btnModuleLogout" class="logout-button" type="button">Cerrar sesión</button>
         </div>
         <div id="moduleContent"></div>
-        <button id="btnBottomBack" class="back-button bottom-back-button" type="button">Volver</button>
+        <button id="btnBottomBack" class="back-button bottom-back-button" type="button">Volver al inicio</button>
       </main>
     </div>
   </div>
 
   <script type="module">
-    import { DEFAULT_BASE_URL, apiRequest, clearToken, getToken } from './js/api.js';
+    import { DEFAULT_BASE_URL, buildHeaders, getToken } from './js/api.js';
+    import {
+      login as loginApi,
+      logout as logoutApi,
+      getEstudianteId,
+      getRol,
+      clearSessionStorage,
+    } from './js/modules/auth.js';
     import { mountChat } from './js/modules/chat.js';
     import { mountNotificaciones } from './js/modules/notificaciones.js';
+    import { mount as mountRecomendaciones } from './js/modules/recomendaciones.js';
+    import { mount as mountPrivacidad } from './js/modules/privacidad.js';
 
     const loginView = document.getElementById('loginView');
     const dashboardView = document.getElementById('dashboardView');
     const moduleView = document.getElementById('moduleView');
     const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+    const loginStatus = document.getElementById('loginStatus');
     const dashboardStatus = document.getElementById('dashboardStatus');
     const moduleContent = document.getElementById('moduleContent');
 
@@ -93,66 +143,257 @@
       view.scrollTop = 0;
     }
 
-    function logout() {
-      clearToken();
+    function setLoginMessage(text, isError = false) {
+      loginStatus.textContent = text;
+      loginStatus.classList.toggle('error', isError);
+    }
+
+    async function apiShell(path, { method = 'GET', body = null } = {}) {
+      const hasBody = body !== null && body !== undefined;
+      let response;
+      try {
+        response = await fetch(`${DEFAULT_BASE_URL}${path}`, {
+          method,
+          headers: buildHeaders(hasBody, getToken),
+          body: hasBody ? JSON.stringify(body) : undefined,
+        });
+      } catch (_) {
+        const offlineErr = new Error('No se pudo conectar con el servidor (localhost:8080). Verifica que mvn spring-boot:run esté activo.');
+        offlineErr.status = 0;
+        offlineErr.detail = offlineErr.message;
+        throw offlineErr;
+      }
+      if (!response.ok) {
+        let detail = `Error HTTP ${response.status}`;
+        try {
+          const data = await response.json();
+          detail = data.detail || data.mensaje || data.error || detail;
+        } catch (_) {
+          // respuesta sin cuerpo JSON
+        }
+        const err = new Error(detail);
+        err.status = response.status;
+        err.detail = detail;
+        throw err;
+      }
+      if (response.status === 204) {
+        return null;
+      }
+      const text = await response.text();
+      return text ? JSON.parse(text) : null;
+    }
+
+    async function handleLogout() {
+      try {
+        await logoutApi({ baseUrl: DEFAULT_BASE_URL });
+      } catch (_) {
+        clearSessionStorage();
+      }
       moduleContent.innerHTML = '';
+      setLoginMessage('');
       dashboardStatus.textContent = 'Sesión iniciada.';
       show(loginView);
     }
 
-    async function renderApiModule(title, subtitle, path) {
-      moduleContent.innerHTML = `
-        <div class="app-header">
-          <p class="app-title">${title}</p>
-          <p class="app-subtitle">${subtitle}</p>
-        </div>
-        <div class="panel"><pre>Cargando...</pre></div>
-      `;
-      show(moduleView);
-      try {
-        const data = await apiRequest(path);
-        moduleContent.querySelector('pre').textContent = JSON.stringify(data, null, 2);
-      } catch (error) {
-        moduleContent.querySelector('pre').textContent = error.message;
-      }
+    function hoyLocal() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     }
 
-    loginForm.addEventListener('submit', event => {
-      event.preventDefault();
-      const codigo = document.getElementById('email').value.trim();
-      dashboardStatus.textContent = `Sesión activa para ${codigo || 'estudiante'}.`;
-      show(dashboardView);
+    function mountSeguimiento(container, estudianteId) {
+      container.innerHTML = `
+        <section class="modulo">
+          <h2>Seguimiento Emocional</h2>
+          <p>Registra cómo te sientes hoy y revisa tu historial.</p>
+          <form data-id="formEmocion">
+            <label>Fecha
+              <input name="fecha" type="date" value="${hoyLocal()}" required>
+            </label>
+            <label>Emoción principal
+              <input name="tipo" placeholder="Ej. calma, ansiedad, alegría" value="calma" required>
+            </label>
+            <label>Intensidad (1 a 10)
+              <input name="valorEscala" type="number" min="1" max="10" value="5" required>
+            </label>
+            <label>Nota personal
+              <textarea name="descripcion" placeholder="¿Qué pasó hoy?" required>Día tranquilo de estudio</textarea>
+            </label>
+            <button type="submit">Registrar emoción</button>
+          </form>
+          <div data-id="estado" class="status" role="status"></div>
+          <h3>Historial reciente</h3>
+          <div data-id="listaEmociones" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </section>`;
+
+      const estado = container.querySelector('[data-id="estado"]');
+      const lista = container.querySelector('[data-id="listaEmociones"]');
+
+      function renderLista(emociones) {
+        lista.innerHTML = '';
+        if (!Array.isArray(emociones) || emociones.length === 0) {
+          const empty = document.createElement('p');
+          empty.textContent = 'Aún no tienes emociones registradas.';
+          lista.append(empty);
+          return;
+        }
+        emociones.forEach((em) => {
+          const card = document.createElement('div');
+          card.className = 'emotion-card';
+
+          const header = document.createElement('div');
+          header.className = 'emotion-header';
+
+          const chip = document.createElement('span');
+          chip.className = 'emotion-chip';
+          chip.textContent = em.tipo || 'Emoción';
+
+          const meta = document.createElement('span');
+          meta.className = 'emotion-meta';
+          meta.textContent = `${em.fecha || ''} · Nivel ${em.valorEscala ?? '-'}/10`;
+
+          header.append(chip, meta);
+
+          const desc = document.createElement('p');
+          desc.textContent = em.descripcion || '';
+
+          card.append(header, desc);
+          lista.append(card);
+        });
+      }
+
+      async function cargarHistorial() {
+        try {
+          const data = await apiShell(`/api/v1/seguimiento/${estudianteId}/historial`);
+          renderLista(data);
+        } catch (err) {
+          if (err.status === 404) {
+            renderLista([]);
+            return;
+          }
+          estado.textContent = err.detail || err.message;
+          estado.classList.add('error');
+        }
+      }
+
+      container.querySelector('[data-id="formEmocion"]').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        estado.classList.remove('error');
+        estado.textContent = 'Guardando emoción...';
+        try {
+          await apiShell(`/api/v1/seguimiento/${estudianteId}/emociones`, {
+            method: 'POST',
+            body: {
+              fecha: fd.get('fecha'),
+              tipo: fd.get('tipo'),
+              valorEscala: Number(fd.get('valorEscala')),
+              descripcion: fd.get('descripcion'),
+            },
+          });
+          estado.textContent = 'Emoción registrada correctamente.';
+          await cargarHistorial();
+        } catch (err) {
+          estado.textContent = err.detail || err.message;
+          estado.classList.add('error');
+        }
+      });
+
+      cargarHistorial();
+    }
+
+    document.getElementById('btnToggleRegister').addEventListener('click', () => {
+      loginForm.classList.add('hidden');
+      registerForm.classList.remove('hidden');
+      setLoginMessage('');
     });
 
-    document.getElementById('btnDashboardLogout').addEventListener('click', logout);
-    document.getElementById('btnModuleLogout').addEventListener('click', logout);
+    document.getElementById('btnBackToLogin').addEventListener('click', () => {
+      registerForm.classList.add('hidden');
+      loginForm.classList.remove('hidden');
+      setLoginMessage('');
+    });
+
+    registerForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      setLoginMessage('Registrando cuenta...');
+      try {
+        const creado = await apiShell('/api/v1/auth/register', {
+          method: 'POST',
+          body: {
+            codigoUniversitario: document.getElementById('regCodigo').value.trim(),
+            nombreCompleto: document.getElementById('regNombre').value.trim(),
+            contrasena: document.getElementById('regPassword').value,
+            rol: document.getElementById('regRol').value,
+          },
+        });
+        document.getElementById('email').value = creado.codigoUniversitario;
+        document.getElementById('password').value = document.getElementById('regPassword').value;
+        registerForm.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+        setLoginMessage(`Cuenta creada para ${creado.nombreCompleto} (${creado.rol}). Ahora presiona INGRESAR.`);
+      } catch (error) {
+        setLoginMessage(error.detail || error.message, true);
+      }
+    });
+
+    loginForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const codigo = document.getElementById('email').value.trim();
+      const contrasena = document.getElementById('password').value;
+      setLoginMessage('Validando credenciales...');
+
+      try {
+        const data = await loginApi(codigo, contrasena, { baseUrl: DEFAULT_BASE_URL });
+        const nombre = data.nombreCompleto || codigo;
+        const rol = data.rol || 'ESTUDIANTE';
+        dashboardStatus.textContent = `Sesión activa: ${nombre} (${codigo} · ${rol}).`;
+        setLoginMessage('');
+        show(dashboardView);
+      } catch (error) {
+        if (error instanceof TypeError) {
+          dashboardStatus.textContent = `Modo sin conexión para ${codigo || 'estudiante'} (enciende mvn spring-boot:run en :8080).`;
+          setLoginMessage('');
+          show(dashboardView);
+          return;
+        }
+        setLoginMessage(error.message || 'Credenciales inválidas.', true);
+      }
+    });
+
+    document.getElementById('btnDashboardLogout').addEventListener('click', handleLogout);
+    document.getElementById('btnModuleLogout').addEventListener('click', handleLogout);
     document.getElementById('btnTopBack').addEventListener('click', () => show(dashboardView));
     document.getElementById('btnBottomBack').addEventListener('click', () => show(dashboardView));
 
     document.querySelectorAll('.module-row').forEach(button => {
       button.addEventListener('click', () => {
         const mod = button.dataset.module;
+        const estudianteId = getEstudianteId() || '11111111-1111-1111-1111-111111111111';
+        const rol = getRol() || 'ESTUDIANTE';
+        if (mod === 'bc2') {
+          mountSeguimiento(moduleContent, estudianteId);
+          show(moduleView);
+          return;
+        }
         if (mod === 'bc3') {
-          mountChat(moduleContent, { baseUrl: DEFAULT_BASE_URL, getToken });
+          mountChat(moduleContent, { baseUrl: DEFAULT_BASE_URL, getToken, estudianteId: getEstudianteId(), rol });
+          show(moduleView);
+          return;
+        }
+        if (mod === 'bc4') {
+          mountRecomendaciones(moduleContent, { api: apiShell, rol });
           show(moduleView);
           return;
         }
         if (mod === 'bc5') {
-          mountNotificaciones(moduleContent, { baseUrl: DEFAULT_BASE_URL, getToken });
+          mountNotificaciones(moduleContent, { baseUrl: DEFAULT_BASE_URL, getToken, estudianteId });
           show(moduleView);
           return;
         }
-        if (mod === 'bc2') {
-          const estudianteId = localStorage.getItem('estudiante_id') || '11111111-1111-1111-1111-111111111111';
-          renderApiModule('BC2 Seguimiento Emocional', 'Resumen semanal', `/api/v1/seguimiento/${estudianteId}/resumen`);
-          return;
-        }
-        if (mod === 'bc4') {
-          renderApiModule('BC4 Recomendaciones', 'Catálogo de bienestar', '/api/v1/recomendaciones');
-          return;
-        }
         if (mod === 'bc6') {
-          renderApiModule('BC6 Privacidad', 'Políticas de privacidad', '/api/v1/privacidad/politicas');
+          mountPrivacidad(moduleContent, { api: apiShell, estudianteId });
+          show(moduleView);
         }
       });
     });

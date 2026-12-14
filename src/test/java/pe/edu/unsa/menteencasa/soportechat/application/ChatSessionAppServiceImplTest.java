@@ -6,10 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import pe.edu.unsa.menteencasa.autenticacion.application.UsuarioConsultaApi;
+import pe.edu.unsa.menteencasa.autenticacion.application.UsuarioResumenDto;
 import pe.edu.unsa.menteencasa.soportechat.domain.ChatSession;
 import pe.edu.unsa.menteencasa.soportechat.domain.SenderRole;
 import pe.edu.unsa.menteencasa.soportechat.infrastructure.InMemoryChatSessionRepository;
@@ -17,12 +22,20 @@ import pe.edu.unsa.menteencasa.soportechat.infrastructure.InMemoryChatSessionRep
 class ChatSessionAppServiceImplTest {
 
     private InMemoryChatSessionRepository repository;
+    private Map<UUID, UsuarioResumenDto> usuariosStub;
+    private UsuarioConsultaApi usuarioConsultaApi;
     private ChatSessionAppServiceImpl service;
 
     @BeforeEach
     void setUp() {
         repository = new InMemoryChatSessionRepository();
-        service = new ChatSessionAppServiceImpl(repository);
+        usuariosStub = new HashMap<>();
+        usuarioConsultaApi = id -> Optional.ofNullable(usuariosStub.get(id));
+        service = new ChatSessionAppServiceImpl(repository, usuarioConsultaApi);
+    }
+
+    private void registrarUsuario(UUID id, String rol, boolean activo) {
+        usuariosStub.put(id, new UsuarioResumenDto(id, "10000001", "Usuario Prueba", rol, activo));
     }
 
     @Test
@@ -30,6 +43,8 @@ class ChatSessionAppServiceImplTest {
         // Arrange
         UUID psicologoId = UUID.randomUUID();
         UUID otroPsicologoId = UUID.randomUUID();
+        registrarUsuario(psicologoId, "PSICOLOGO", true);
+        registrarUsuario(otroPsicologoId, "PSICOLOGO", true);
         StartChatRequest inicioReq = new StartChatRequest(psicologoId);
 
         // Act
@@ -54,6 +69,44 @@ class ChatSessionAppServiceImplTest {
     }
 
     @Test
+    void startChat_psicologoInexistente_lanzaPsicologoNoEncontradoException() {
+        UUID psicologoInexistente = UUID.randomUUID();
+        StartChatRequest req = new StartChatRequest(psicologoInexistente);
+
+        PsicologoNoEncontradoException ex = assertThrows(
+                PsicologoNoEncontradoException.class,
+                () -> service.startChat(req));
+        assertTrue(ex.getMessage().contains(psicologoInexistente.toString()));
+        assertTrue(repository.findActiveByPsychologist(psicologoInexistente).isEmpty());
+    }
+
+    @Test
+    void startChat_usuarioConRolEstudiante_lanzaIllegalArgumentException() {
+        UUID estudianteId = UUID.randomUUID();
+        registrarUsuario(estudianteId, "ESTUDIANTE", true);
+        StartChatRequest req = new StartChatRequest(estudianteId);
+
+        IllegalArgumentException ex = assertThrows(
+                IllegalArgumentException.class,
+                () -> service.startChat(req));
+        assertTrue(ex.getMessage().contains("PSICOLOGO"));
+        assertTrue(repository.findActiveByPsychologist(estudianteId).isEmpty());
+    }
+
+    @Test
+    void startChat_psicologoInactivo_lanzaIllegalArgumentException() {
+        UUID psicologoInactivoId = UUID.randomUUID();
+        registrarUsuario(psicologoInactivoId, "PSICOLOGO", false);
+        StartChatRequest req = new StartChatRequest(psicologoInactivoId);
+
+        IllegalArgumentException ex = assertThrows(
+                IllegalArgumentException.class,
+                () -> service.startChat(req));
+        assertTrue(ex.getMessage().contains("activo"));
+        assertTrue(repository.findActiveByPsychologist(psicologoInactivoId).isEmpty());
+    }
+
+    @Test
     void getChatInexistente_lanzaChatSessionNotFoundException() {
         // Arrange
         UUID inexistente = UUID.randomUUID();
@@ -68,7 +121,8 @@ class ChatSessionAppServiceImplTest {
     @Test
     void solicitudesNulas_lanzanNullPointerException() {
         // Act & Assert
-        assertThrows(NullPointerException.class, () -> new ChatSessionAppServiceImpl(null));
+        assertThrows(NullPointerException.class, () -> new ChatSessionAppServiceImpl(null, usuarioConsultaApi));
+        assertThrows(NullPointerException.class, () -> new ChatSessionAppServiceImpl(repository, null));
         assertThrows(NullPointerException.class, () -> service.startChat(null));
         assertThrows(NullPointerException.class, () -> service.sendMessage(null));
         assertThrows(NullPointerException.class, () -> service.getChat(null));
