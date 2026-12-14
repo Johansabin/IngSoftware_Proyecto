@@ -17,6 +17,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class InMemoryUsuarioRepository implements UsuarioRepository {
 
+    private static final String CLAVE_PSICOLOGO_DEMO = "Psico123*";
+
     private final Map<UUID, Usuario> usuariosPorId = new ConcurrentHashMap<>();
     private final Map<String, UUID> idsPorCodigo = new ConcurrentHashMap<>();
 
@@ -46,7 +48,7 @@ public class InMemoryUsuarioRepository implements UsuarioRepository {
                 UUID.fromString("11111111-1111-1111-1111-111111111111"),
                 "10000001",
                 "Dr. Rodrigo Rogers Maslow",
-                passwordHasher.hashear("Psico123*"),
+                passwordHasher.hashear(CLAVE_PSICOLOGO_DEMO),
                 RolUsuario.PSICOLOGO,
                 true
         ));
@@ -54,7 +56,7 @@ public class InMemoryUsuarioRepository implements UsuarioRepository {
                 UUID.fromString("22222222-2222-2222-2222-222222222222"),
                 "10000002",
                 "Dr. Johan Jung Erikson",
-                passwordHasher.hashear("Psico123*"),
+                passwordHasher.hashear(CLAVE_PSICOLOGO_DEMO),
                 RolUsuario.PSICOLOGO,
                 true
         ));
@@ -62,7 +64,7 @@ public class InMemoryUsuarioRepository implements UsuarioRepository {
                 UUID.fromString("44444444-4444-4444-4444-444444444444"),
                 "10000003",
                 "Dr. Luis Pavlov Skinner",
-                passwordHasher.hashear("Psico123*"),
+                passwordHasher.hashear(CLAVE_PSICOLOGO_DEMO),
                 RolUsuario.PSICOLOGO,
                 true
         ));
