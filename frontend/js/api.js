@@ -37,8 +37,8 @@ export async function parseErrorMessage(response) {
   }
   try {
     const data = await response.json();
-    if (data && data.error) {
-      return data.error;
+    if (data && (data.detail || data.mensaje || data.error)) {
+      return data.detail || data.mensaje || data.error;
     }
   } catch (_) {
     // Respuesta sin cuerpo JSON
@@ -62,5 +62,6 @@ export async function apiRequest(path, { method = 'GET', body = null, baseUrl = 
     return null;
   }
 
-  return response.json();
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
 }

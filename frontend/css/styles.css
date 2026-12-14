@@ -379,10 +379,10 @@ button, input, select, textarea {
   display: flex;
   gap: 10px;
   justify-content: space-between;
-  margin: -14px -22px 16px;
-  padding: 12px 22px;
+  margin: -48px -22px 16px;
+  padding: 34px 22px 12px;
   position: sticky;
-  top: -48px;
+  top: 0;
   z-index: 4;
 }
 
@@ -558,7 +558,8 @@ textarea.input,
   background: var(--danger-hover);
 }
 
-.modulo ul {
+.modulo ul,
+.module-notificaciones ul {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -568,6 +569,7 @@ textarea.input,
 }
 
 .modulo li,
+.module-notificaciones li,
 .modulo article,
 .panel,
 .chat-card,
@@ -576,10 +578,12 @@ textarea.input,
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
+  overflow-wrap: anywhere;
   padding: 12px 14px;
 }
 
-.modulo li small {
+.modulo li small,
+.module-notificaciones li small {
   background: var(--accent-soft);
   border-radius: 999px;
   color: var(--accent-ink);
@@ -590,7 +594,38 @@ textarea.input,
   padding: 2px 8px;
 }
 
-.modulo li button {
+.notif-header {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.notif-date {
+  color: var(--text-muted);
+  font-size: 11.5px;
+  margin-top: 4px;
+}
+
+.notif-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.module-notificaciones button[data-action="desactivar"] {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  min-height: 34px;
+}
+
+.module-notificaciones button[data-action="desactivar"]:hover {
+  background: var(--surface-soft);
+}
+
+.modulo li button,
+.module-notificaciones button[data-action="eliminar"] {
   background: var(--danger-soft);
   border: 1px solid #eccbcb;
   color: var(--danger);
@@ -598,8 +633,19 @@ textarea.input,
   min-height: 34px;
 }
 
-.modulo li button:hover {
+.module-notificaciones button[data-action="eliminar"] {
+  margin-top: 0;
+}
+
+.modulo li button:hover,
+.module-notificaciones button[data-action="eliminar"]:hover {
   background: #f9e2e2;
+}
+
+.role-hint {
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 4px 2px;
 }
 
 .emotion-header {
@@ -635,10 +681,20 @@ textarea.input,
   padding: 10px 12px;
 }
 
-.status.error {
+.status.error,
+.status[data-state="error"] {
   background: var(--danger-soft);
   border-color: #eccbcb;
   color: var(--danger);
+}
+
+.chat-card[data-chat-id] {
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.chat-card[data-chat-id]:hover {
+  border-color: var(--accent);
 }
 
 .chat-card strong {
@@ -687,5 +743,9 @@ textarea.input,
 
   .notch {
     display: none;
+  }
+
+  .top-actions {
+    padding-top: 14px;
   }
 }

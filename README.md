@@ -162,7 +162,7 @@ Todos los servicios REST exponen contratos JSON bajo el prefijo `/api/v1/**`, do
 
 ### BC3 — Soporte Chat (`/api/v1/support-chats`)
 **Propósito:** Facilitar sesiones de chat anónimo entre estudiantes y psicólogos sin exponer identidad personal.
-- `POST /api/v1/support-chats` — Body JSON (`studentId`, `psychologistId`, `pseudonym`). Inicia una nueva sesión de chat anónimo.
+- `POST /api/v1/support-chats` — Body JSON (`psychologistId`). Inicia una nueva sesión de chat anónimo validando que el psicólogo exista y esté activo en BC1.
 - `GET /api/v1/support-chats/{chatId}` — Path `chatId` (UUID). Obtiene el detalle y mensajes de una sesión.
 - `POST /api/v1/support-chats/{chatId}/messages` — Path `chatId` (UUID) + Body JSON (`senderRole`, `content`). Envía un mensaje anónimo.
 - `POST /api/v1/support-chats/{chatId}/close` — Path `chatId` (UUID). Cierra una sesión activa.
@@ -172,11 +172,11 @@ Todos los servicios REST exponen contratos JSON bajo el prefijo `/api/v1/**`, do
 ### BC4 — Recomendaciones (`/api/v1/recomendaciones`)
 **Propósito:** Gestionar y filtrar el catálogo de recomendaciones y actividades de bienestar emocional.
 - `GET /api/v1/recomendaciones` — Query opcional `tipo`. Lista recomendaciones disponibles.
-- `POST /api/v1/recomendaciones` — Body JSON (`titulo`, `descripcion`, `tipo`). Crea una nueva recomendación.
+- `POST /api/v1/recomendaciones` — Body JSON (`titulo`, `contenido`, `tipo`). Crea una nueva recomendación (requiere rol `PSICOLOGO`).
 - `GET /api/v1/recomendaciones/actividades` — Lista actividades sugeridas ordenadas por título.
 - `GET /api/v1/recomendaciones/titulos` — Query `tipo`. Devuelve títulos únicos en mayúsculas.
 - `GET /api/v1/recomendaciones/{id}` — Path `id` (UUID). Consulta una recomendación por ID.
-- `DELETE /api/v1/recomendaciones/{id}` — Path `id` (UUID). Elimina una recomendación.
+- `DELETE /api/v1/recomendaciones/{id}` — Path `id` (UUID). Elimina una recomendación (requiere rol `PSICOLOGO`).
 - **Modelos clave:** `Recomendacion`, `TiposRecomendacion`, `RecomendacionResponse`.
 
 ### BC5 — Notificaciones (`/api/v1/notificaciones`)
@@ -191,7 +191,7 @@ Todos los servicios REST exponen contratos JSON bajo el prefijo `/api/v1/**`, do
 ### BC6 — Privacidad y Seguridad (`/api/v1/privacidad`)
 **Propósito:** Exponer la política de privacidad vigente y registrar el consentimiento informado del estudiante.
 - `GET /api/v1/privacidad/politica-vigente` — Retorna la política de privacidad vigente (`200` / `404`).
-- `POST /api/v1/privacidad/consentimientos` — Body JSON (`estudianteId`, `aceptado`). Registra la aceptación o rechazo de la política vigente (`200` / `400`).
+- `POST /api/v1/privacidad/consentimientos` — Body JSON (`estudianteId`, `aceptado`). Registra la aceptación o rechazo de la política vigente (`201` / `400`).
 - **Modelos clave:** `PoliticaPrivacidad`, `Consentimiento`, `PoliticaPrivacidadResponse`.
 
 ---
@@ -205,14 +205,13 @@ El pipeline declarativo está definido en [`Jenkinsfile`](Jenkinsfile) y separa 
 | 1 | **Checkout** | Git / GitHub | Descarga el código fuente y etiqueta el build con el hash corto del commit. |
 | 2 | **Verify Environment** | Maven + JDK 21 | Valida que el agente cuente con Maven y Java 21 antes de compilar. |
 | 3 | **Compile** | Maven (`clean test-compile`) | Compila fuentes principales y de prueba verificando dependencias en `pom.xml`. |
-| 4 | **Unit Tests** | JUnit 5 + Mockito | Ejecuta todas las pruebas unitarias y de controladores (`MockMvc`) y publica resultados JUnit XML en Jenkins. |
-| 5 | **Coverage Report** | JaCoCo (`0.8.15`) | Genera `target/site/jacoco/jacoco.xml` con la cobertura de código para auditoría y SonarQube. |
-| 6 | **Package** | Maven (`package -DskipTests`) | Empaqueta el JAR ejecutable de Spring Boot (`target/menteencasa-1.0.0.jar`). |
-| 7 | **Archive Artifact** | Jenkins Archive | Archiva y genera *fingerprint* del JAR antes del análisis estático. |
-| 8 | **Static Analysis (SonarQube)** | SonarQube + `sonar-maven-plugin` | Ejecuta el análisis estático con credencial segura `sonar-token` (Secret Text) reportando bugs, vulnerabilidades, code smells y cobertura JaCoCo. |
-| 9 | **API Tests (Postman / Newman)** | Postman BDD + Newman | Levanta el JAR empaquetado, ejecuta la colección [`postman/MenteEnCasa-APIs-BDD.postman_collection.json`](postman/MenteEnCasa-APIs-BDD.postman_collection.json) y publica resultados JUnit XML (`RUN_API_TESTS`). |
-| 10 | **Performance Tests (JMeter)** | Apache JMeter | Ejecuta el plan de carga `.jmx` en modo no-GUI contra el servicio y archiva el reporte HTML/JTL (`RUN_PERFORMANCE_TESTS`). |
-| 11 | **Security Tests (OWASP ZAP)** | OWASP ZAP | Ejecuta el escaneo baseline contra `http://localhost:8080` y archiva el reporte HTML (`RUN_SECURITY_TESTS`). |
+| 4 | **Unit Tests (JUnit + Mockito)** | JUnit 5 + Mockito | Ejecuta las pruebas unitarias, de controladores (`MockMvc`) e integración (`-DexcludedGroups=functional`) y publica JUnit XML en Jenkins. |
+| 5 | **Coverage Report (JaCoCo)** | JaCoCo (`0.8.15`) | Genera `target/site/jacoco/jacoco.xml` con la cobertura de código para auditoría y SonarQube. |
+| 6 | **Build Executable JAR** | Maven (`package -DskipTests`) | Empaqueta el JAR ejecutable de Spring Boot (`target/menteencasa-1.0.0.jar`). |
+| 7 | **Static Analysis (SonarQube)** | SonarQube + `sonar-maven-plugin` | Ejecuta el análisis estático con credencial segura `sonar-token` (Secret Text) reportando bugs, vulnerabilidades, code smells y cobertura JaCoCo. |
+| 8 | **Functional Tests (Selenium)** | JUnit 5 + Selenium | Ejecuta `MenteEnCasaSpaSeleniumTest` (`-Dgroups=functional`) sobre el SPA y publica resultados JUnit XML. |
+| 9 | **Start Application** | Spring Boot JAR | Levanta el JAR empaquetado en `http://localhost:8080` y espera hasta que el servidor responda listo. |
+| 10 | **API Tests (Postman / Newman)** | Postman BDD + Newman | Ejecuta la colección [`postman/MenteEnCasa-BC1-Autenticacion-BDD.postman_collection.json`](postman/MenteEnCasa-BC1-Autenticacion-BDD.postman_collection.json), publica JUnit XML y archiva los reportes (deteniendo el JAR en `post.always`). |
 
 ### Otras pruebas y evidencias del proyecto
 

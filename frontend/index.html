@@ -118,6 +118,7 @@
       login as loginApi,
       logout as logoutApi,
       getEstudianteId,
+      getRol,
       clearSessionStorage,
     } from './js/modules/auth.js';
     import { mountChat } from './js/modules/chat.js';
@@ -178,7 +179,8 @@
       if (response.status === 204) {
         return null;
       }
-      return response.json();
+      const text = await response.text();
+      return text ? JSON.parse(text) : null;
     }
 
     async function handleLogout() {
@@ -193,6 +195,12 @@
       show(loginView);
     }
 
+    function hoyLocal() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
     function mountSeguimiento(container, estudianteId) {
       container.innerHTML = `
         <section class="modulo">
@@ -200,13 +208,13 @@
           <p>Registra cómo te sientes hoy y revisa tu historial.</p>
           <form data-id="formEmocion">
             <label>Fecha
-              <input name="fecha" type="date" value="${new Date().toISOString().slice(0, 10)}" required>
+              <input name="fecha" type="date" value="${hoyLocal()}" required>
             </label>
             <label>Emoción principal
               <input name="tipo" placeholder="Ej. calma, ansiedad, alegría" value="calma" required>
             </label>
-            <label>Intensidad (1 a 5)
-              <input name="valorEscala" type="number" min="1" max="5" value="4" required>
+            <label>Intensidad (1 a 10)
+              <input name="valorEscala" type="number" min="1" max="10" value="5" required>
             </label>
             <label>Nota personal
               <textarea name="descripcion" placeholder="¿Qué pasó hoy?" required>Día tranquilo de estudio</textarea>
@@ -242,7 +250,7 @@
 
           const meta = document.createElement('span');
           meta.className = 'emotion-meta';
-          meta.textContent = `${em.fecha || ''} · Nivel ${em.valorEscala ?? '-'}/5`;
+          meta.textContent = `${em.fecha || ''} · Nivel ${em.valorEscala ?? '-'}/10`;
 
           header.append(chip, meta);
 
@@ -362,23 +370,24 @@
       button.addEventListener('click', () => {
         const mod = button.dataset.module;
         const estudianteId = getEstudianteId() || '11111111-1111-1111-1111-111111111111';
+        const rol = getRol() || 'ESTUDIANTE';
         if (mod === 'bc2') {
           mountSeguimiento(moduleContent, estudianteId);
           show(moduleView);
           return;
         }
         if (mod === 'bc3') {
-          mountChat(moduleContent, { baseUrl: DEFAULT_BASE_URL, getToken });
+          mountChat(moduleContent, { baseUrl: DEFAULT_BASE_URL, getToken, estudianteId: getEstudianteId(), rol });
           show(moduleView);
           return;
         }
         if (mod === 'bc4') {
-          mountRecomendaciones(moduleContent, { api: apiShell });
+          mountRecomendaciones(moduleContent, { api: apiShell, rol });
           show(moduleView);
           return;
         }
         if (mod === 'bc5') {
-          mountNotificaciones(moduleContent, { baseUrl: DEFAULT_BASE_URL, getToken });
+          mountNotificaciones(moduleContent, { baseUrl: DEFAULT_BASE_URL, getToken, estudianteId });
           show(moduleView);
           return;
         }
