@@ -15,13 +15,25 @@
         <div class="brand">MenteEnCasa</div>
         <div class="avatar" aria-hidden="true"></div>
         <form id="loginForm" class="login-form">
-          <input id="email" class="field" value="20261234" placeholder="Código institucional">
-          <input id="password" class="field" value="password" type="password" placeholder="Contraseña">
+          <input id="email" class="field" value="20214567" placeholder="Código institucional (8 dígitos)">
+          <input id="password" class="field" value="Password123*" type="password" placeholder="Contraseña">
           <div class="login-options">
             <span>Recordarme</span>
-            <span>¿Olvidaste tu clave?</span>
+            <button id="btnToggleRegister" type="button" style="background:none;border:none;color:inherit;text-decoration:underline;cursor:pointer;padding:0;font:inherit;">Crear cuenta</button>
           </div>
           <button class="login-button" type="submit">INGRESAR</button>
+          <div id="loginStatus" class="status" role="status" style="margin-top:8px;"></div>
+        </form>
+
+        <form id="registerForm" class="login-form hidden" style="margin-top:12px;">
+          <input id="regCodigo" class="field" placeholder="Código (8 dígitos)" required>
+          <input id="regNombre" class="field" placeholder="Nombre completo" required>
+          <input id="regPassword" class="field" type="password" placeholder="Contraseña (mín. 6)" required>
+          <select id="regRol" class="field">
+            <option value="ESTUDIANTE">ESTUDIANTE</option>
+            <option value="PSICOLOGO">PSICOLOGO</option>
+          </select>
+          <button class="login-button" type="submit">REGISTRARME</button>
         </form>
       </main>
 
@@ -74,14 +86,24 @@
   </div>
 
   <script type="module">
-    import { DEFAULT_BASE_URL, apiRequest, clearToken, getToken } from './js/api.js';
+    import { DEFAULT_BASE_URL, buildHeaders, getToken } from './js/api.js';
+    import {
+      login as loginApi,
+      logout as logoutApi,
+      getEstudianteId,
+      clearSessionStorage,
+    } from './js/modules/auth.js';
     import { mountChat } from './js/modules/chat.js';
     import { mountNotificaciones } from './js/modules/notificaciones.js';
+    import { mount as mountRecomendaciones } from './js/modules/recomendaciones.js';
+    import { mount as mountPrivacidad } from './js/modules/privacidad.js';
 
     const loginView = document.getElementById('loginView');
     const dashboardView = document.getElementById('dashboardView');
     const moduleView = document.getElementById('moduleView');
     const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+    const loginStatus = document.getElementById('loginStatus');
     const dashboardStatus = document.getElementById('dashboardStatus');
     const moduleContent = document.getElementById('moduleContent');
 
@@ -93,47 +115,168 @@
       view.scrollTop = 0;
     }
 
-    function logout() {
-      clearToken();
+    async function apiShell(path, { method = 'GET', body = null } = {}) {
+      const hasBody = body !== null && body !== undefined;
+      const response = await fetch(`${DEFAULT_BASE_URL}${path}`, {
+        method,
+        headers: buildHeaders(hasBody, getToken),
+        body: hasBody ? JSON.stringify(body) : undefined,
+      });
+      if (!response.ok) {
+        let detail = `Error HTTP ${response.status}`;
+        try {
+          const data = await response.json();
+          detail = data.detail || data.mensaje || data.error || detail;
+        } catch (_) {
+          // respuesta sin cuerpo JSON
+        }
+        const err = new Error(detail);
+        err.status = response.status;
+        err.detail = detail;
+        throw err;
+      }
+      if (response.status === 204) {
+        return null;
+      }
+      return response.json();
+    }
+
+    async function handleLogout() {
+      try {
+        await logoutApi({ baseUrl: DEFAULT_BASE_URL });
+      } catch (_) {
+        clearSessionStorage();
+      }
       moduleContent.innerHTML = '';
+      loginStatus.textContent = '';
       dashboardStatus.textContent = 'Sesión iniciada.';
       show(loginView);
     }
 
-    async function renderApiModule(title, subtitle, path) {
-      moduleContent.innerHTML = `
-        <div class="app-header">
-          <p class="app-title">${title}</p>
-          <p class="app-subtitle">${subtitle}</p>
-        </div>
-        <div class="panel"><pre>Cargando...</pre></div>
-      `;
-      show(moduleView);
-      try {
-        const data = await apiRequest(path);
-        moduleContent.querySelector('pre').textContent = JSON.stringify(data, null, 2);
-      } catch (error) {
-        moduleContent.querySelector('pre').textContent = error.message;
+    function mountSeguimiento(container, estudianteId) {
+      container.innerHTML = `
+        <section class="modulo">
+          <h2>BC2 Seguimiento Emocional</h2>
+          <form data-id="formEmocion" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+            <input name="fecha" type="date" class="field" value="${new Date().toISOString().slice(0, 10)}" required>
+            <input name="tipo" class="field" placeholder="Emoción (ej. calma, ansiedad)" value="calma" required>
+            <input name="valorEscala" type="number" min="1" max="5" class="field" value="4" required>
+            <input name="descripcion" class="field" placeholder="Descripción breve" value="Día tranquilo de estudio" required>
+            <button class="login-button" type="submit">Registrar emoción</button>
+          </form>
+          <p data-id="estado" role="status"></p>
+          <div class="panel"><pre data-id="salida">Cargando historial...</pre></div>
+        </section>`;
+
+      const estado = container.querySelector('[data-id="estado"]');
+      const salida = container.querySelector('[data-id="salida"]');
+
+      async function cargarHistorial() {
+        try {
+          const data = await apiShell(`/api/v1/seguimiento/${estudianteId}/historial`);
+          salida.textContent = JSON.stringify(data, null, 2);
+        } catch (err) {
+          salida.textContent = err.detail || err.message;
+        }
       }
+
+      container.querySelector('[data-id="formEmocion"]').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        estado.textContent = 'Guardando...';
+        try {
+          await apiShell(`/api/v1/seguimiento/${estudianteId}/emociones`, {
+            method: 'POST',
+            body: {
+              fecha: fd.get('fecha'),
+              tipo: fd.get('tipo'),
+              valorEscala: Number(fd.get('valorEscala')),
+              descripcion: fd.get('descripcion'),
+            },
+          });
+          estado.textContent = 'Emoción registrada correctamente.';
+          await cargarHistorial();
+        } catch (err) {
+          estado.textContent = err.detail || err.message;
+        }
+      });
+
+      cargarHistorial();
     }
 
-    loginForm.addEventListener('submit', event => {
-      event.preventDefault();
-      const codigo = document.getElementById('email').value.trim();
-      dashboardStatus.textContent = `Sesión activa para ${codigo || 'estudiante'}.`;
-      show(dashboardView);
+    document.getElementById('btnToggleRegister').addEventListener('click', () => {
+      registerForm.classList.toggle('hidden');
+      loginStatus.textContent = '';
     });
 
-    document.getElementById('btnDashboardLogout').addEventListener('click', logout);
-    document.getElementById('btnModuleLogout').addEventListener('click', logout);
+    registerForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      loginStatus.textContent = 'Registrando usuario...';
+      try {
+        const creado = await apiShell('/api/v1/auth/register', {
+          method: 'POST',
+          body: {
+            codigoUniversitario: document.getElementById('regCodigo').value.trim(),
+            nombreCompleto: document.getElementById('regNombre').value.trim(),
+            contrasena: document.getElementById('regPassword').value,
+            rol: document.getElementById('regRol').value,
+          },
+        });
+        document.getElementById('email').value = creado.codigoUniversitario;
+        document.getElementById('password').value = document.getElementById('regPassword').value;
+        registerForm.classList.add('hidden');
+        loginStatus.textContent = `Cuenta creada para ${creado.nombreCompleto} (${creado.rol}). Ahora presiona INGRESAR.`;
+      } catch (error) {
+        loginStatus.textContent = error.detail || error.message;
+      }
+    });
+
+    loginForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const codigo = document.getElementById('email').value.trim();
+      const contrasena = document.getElementById('password').value;
+      loginStatus.textContent = 'Validando credenciales...';
+
+      try {
+        const data = await loginApi(codigo, contrasena, { baseUrl: DEFAULT_BASE_URL });
+        const nombre = data.nombreCompleto || codigo;
+        const rol = data.rol || 'ESTUDIANTE';
+        dashboardStatus.textContent = `Sesión activa para ${nombre} (${codigo} · ${rol}).`;
+        loginStatus.textContent = '';
+        show(dashboardView);
+      } catch (error) {
+        if (error instanceof TypeError) {
+          // Backend apagado (p. ej. prueba funcional offline del SPA): mantiene modo vista previa local
+          dashboardStatus.textContent = `Sesión local (sin backend) para ${codigo || 'estudiante'}.`;
+          loginStatus.textContent = '';
+          show(dashboardView);
+          return;
+        }
+        loginStatus.textContent = error.message || 'Credenciales inválidas.';
+      }
+    });
+
+    document.getElementById('btnDashboardLogout').addEventListener('click', handleLogout);
+    document.getElementById('btnModuleLogout').addEventListener('click', handleLogout);
     document.getElementById('btnTopBack').addEventListener('click', () => show(dashboardView));
     document.getElementById('btnBottomBack').addEventListener('click', () => show(dashboardView));
 
     document.querySelectorAll('.module-row').forEach(button => {
       button.addEventListener('click', () => {
         const mod = button.dataset.module;
+        const estudianteId = getEstudianteId() || '11111111-1111-1111-1111-111111111111';
+        if (mod === 'bc2') {
+          mountSeguimiento(moduleContent, estudianteId);
+          show(moduleView);
+          return;
+        }
         if (mod === 'bc3') {
           mountChat(moduleContent, { baseUrl: DEFAULT_BASE_URL, getToken });
+          show(moduleView);
+          return;
+        }
+        if (mod === 'bc4') {
+          mountRecomendaciones(moduleContent, { api: apiShell });
           show(moduleView);
           return;
         }
@@ -142,17 +285,9 @@
           show(moduleView);
           return;
         }
-        if (mod === 'bc2') {
-          const estudianteId = localStorage.getItem('estudiante_id') || '11111111-1111-1111-1111-111111111111';
-          renderApiModule('BC2 Seguimiento Emocional', 'Resumen semanal', `/api/v1/seguimiento/${estudianteId}/resumen`);
-          return;
-        }
-        if (mod === 'bc4') {
-          renderApiModule('BC4 Recomendaciones', 'Catálogo de bienestar', '/api/v1/recomendaciones');
-          return;
-        }
         if (mod === 'bc6') {
-          renderApiModule('BC6 Privacidad', 'Políticas de privacidad', '/api/v1/privacidad/politicas');
+          mountPrivacidad(moduleContent, { api: apiShell, estudianteId });
+          show(moduleView);
         }
       });
     });
