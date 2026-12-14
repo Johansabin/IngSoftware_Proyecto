@@ -16,7 +16,8 @@ class AutenticacionAppServiceImplTest {
         assertNotNull(r1.token());
         assertEquals("20214567", service.obtenerUsuarioAutenticado(r1.token()).codigoUniversitario());
 
-        service.cerrarSesion(r1.token(), r1.sessionId());
-        assertThrows(AutenticacionException.class, () -> service.obtenerUsuarioAutenticado(r1.token()));
+        String tokenRevocado = r1.token();
+        service.cerrarSesion(tokenRevocado, r1.sessionId());
+        assertThrows(AutenticacionException.class, () -> service.obtenerUsuarioAutenticado(tokenRevocado));
     }
 }

@@ -10,7 +10,8 @@ class SesionYCredencialesTest {
         CredencialesInstitucionales creds = new CredencialesInstitucionales("20214567", "Secreta123*");
         assertTrue(creds.esCodigoValido());
         assertFalse(creds.toString().contains("Secreta123*"));
-        assertThrows(IllegalArgumentException.class, () -> new CredencialesInstitucionales("123", "Secreta123*").validarFormato());
+        CredencialesInstitucionales invalidas = new CredencialesInstitucionales("123", "Secreta123*");
+        assertThrows(IllegalArgumentException.class, invalidas::validarFormato);
     }
 
     @Test

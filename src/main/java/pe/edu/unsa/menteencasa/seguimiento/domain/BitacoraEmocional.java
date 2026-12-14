@@ -20,6 +20,7 @@ import pe.edu.unsa.menteencasa.comun.DatosAuditoria;
 public class BitacoraEmocional {
 
     private static final int OFFSET_ULTIMO_DIA_DE_SEMANA = 6;
+    private static final String MSG_SEMANA_OBLIGATORIA = "La semana es obligatoria";
 
     private final UUID id;
     private final UUID estudianteId;
@@ -64,7 +65,7 @@ public class BitacoraEmocional {
      * Calcula y guarda el resumen semanal a partir de la semana indicada.
      */
     public void calcularResumenSemanal(LocalDate semana) {
-        Objects.requireNonNull(semana, "La semana es obligatoria");
+        Objects.requireNonNull(semana, MSG_SEMANA_OBLIGATORIA);
         LocalDate semanaInicio = inicioDeSemana(semana);
         List<Emocion> registrosSemana = obtenerRegistrosDeLaSemana(semanaInicio);
         ResumenSemanal resumen = construirResumenSemanal(registrosSemana, semanaInicio);
@@ -75,7 +76,7 @@ public class BitacoraEmocional {
      * Devuelve el resumen semanal previamente calculado para la semana indicada, si existe.
      */
     public ResumenSemanal obtenerResumen(LocalDate semana) {
-        Objects.requireNonNull(semana, "La semana es obligatoria");
+        Objects.requireNonNull(semana, MSG_SEMANA_OBLIGATORIA);
         return resumenesSemanales.get(inicioDeSemana(semana));
     }
 
@@ -84,7 +85,7 @@ public class BitacoraEmocional {
      * contiene la fecha indicada (lunes a domingo, inclusive).
      */
     public List<Emocion> obtenerRegistrosDeLaSemana(LocalDate semana) {
-        Objects.requireNonNull(semana, "La semana es obligatoria");
+        Objects.requireNonNull(semana, MSG_SEMANA_OBLIGATORIA);
         LocalDate inicio = inicioDeSemana(semana);
         LocalDate fin = inicio.plusDays(OFFSET_ULTIMO_DIA_DE_SEMANA);
         return registros.stream()

@@ -31,7 +31,7 @@ paths:
       summary: Consultar estudiante autenticado mediante JWT
       responses:
         '200': { description: Claims JWT verificados }
-        '401': { description: Token ausente, expirado o revocado }
+        '401': { description: 'Token ausente, expirado o revocado' }
   /api/v1/auth/logout:
     post:
       summary: Cerrar sesión e invalidar el token JWT actual
