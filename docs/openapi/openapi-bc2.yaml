@@ -1,0 +1,288 @@
+openapi: 3.0.3
+info:
+  title: MenteEnCasa — API de Seguimiento Emocional (BC2)
+  version: 1.0.0
+  description: >
+    Contrato OpenAPI 3.0 del Bounded Context BC2 (Seguimiento Emocional).
+    Permite registrar emociones diarias en la bitácora de un estudiante,
+    consultar su historial completo o por rango de fechas, obtener el resumen
+    semanal y detectar patrones de estrés sostenido. El módulo mantiene
+    persistencia privada aislada y se comunica con otros contextos únicamente
+    mediante identificadores UUID.
+servers:
+  - url: http://localhost:8080
+    description: Servidor local de desarrollo
+tags:
+  - name: Seguimiento Emocional
+    description: Operaciones de bitácora emocional, historial, resumen semanal y detección de patrones (BC2)
+
+paths:
+  /api/v1/seguimiento/{estudianteId}/emociones:
+    post:
+      tags:
+        - Seguimiento Emocional
+      summary: Registrar una emoción en la bitácora del estudiante
+      description: >
+        Registra una nueva emoción en la bitácora del estudiante indicado por UUID.
+        Si el estudiante aún no tiene bitácora, se crea automáticamente.
+        El tipo de emoción se normaliza a minúsculas y sin espacios extremos.
+      operationId: registrarEmocion
+      parameters:
+        - $ref: '#/components/parameters/EstudianteIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrarEmocionHttpRequest'
+            example:
+              fecha: '2026-11-02'
+              tipo: estres
+              valorEscala: 8
+              descripcion: Carga academica alta por examenes parciales
+      responses:
+        '201':
+          description: Emoción registrada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmocionResponse'
+        '400':
+          description: Datos de entrada inválidos (escala fuera de 1..10, tipo vacío o campos obligatorios nulos)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/seguimiento/{estudianteId}/resumen-semanal:
+    get:
+      tags:
+        - Seguimiento Emocional
+      summary: Consultar el resumen semanal de un estudiante
+      description: >
+        Calcula y devuelve el resumen semanal (promedio de intensidad, días de paz
+        y fecha de inicio de semana normalizada al lunes) correspondiente a la semana
+        que contiene la fecha enviada en el parámetro `semana`.
+      operationId: obtenerResumenSemanal
+      parameters:
+        - $ref: '#/components/parameters/EstudianteIdPath'
+        - name: semana
+          in: query
+          required: true
+          description: Cualquier fecha dentro de la semana a consultar (ISO-8601 YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+            example: '2026-11-04'
+      responses:
+        '200':
+          description: Resumen semanal calculado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumenSemanalResponse'
+        '400':
+          description: Parámetros inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: El estudiante no posee una bitácora emocional registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/seguimiento/{estudianteId}/historial:
+    get:
+      tags:
+        - Seguimiento Emocional
+      summary: Consultar el historial emocional de un estudiante
+      description: >
+        Devuelve todos los registros emocionales del estudiante (lista vacía si no tiene
+        bitácora). Opcionalmente permite filtrar por un rango inclusivo enviando ambos
+        parámetros `desde` y `hasta`.
+      operationId: obtenerHistorial
+      parameters:
+        - $ref: '#/components/parameters/EstudianteIdPath'
+        - name: desde
+          in: query
+          required: false
+          description: Fecha inicial del rango inclusivo (debe enviarse junto con `hasta`)
+          schema:
+            type: string
+            format: date
+            example: '2026-11-02'
+        - name: hasta
+          in: query
+          required: false
+          description: Fecha final del rango inclusivo (debe enviarse junto con `desde`)
+          schema:
+            type: string
+            format: date
+            example: '2026-11-08'
+      responses:
+        '200':
+          description: Lista de registros emocionales del estudiante
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EmocionResponse'
+        '400':
+          description: Rango de fechas incompleto o invertido (`desde` posterior a `hasta`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/seguimiento/{estudianteId}/patrones-estres:
+    get:
+      tags:
+        - Seguimiento Emocional
+      summary: Detectar patrones de estrés sostenido
+      description: >
+        Analiza los registros de la bitácora del estudiante y retorna los tipos de emoción
+        normalizados que presentan al menos 3 registros con escala alta (8 a 10).
+      operationId: detectarPatronesDeEstres
+      parameters:
+        - $ref: '#/components/parameters/EstudianteIdPath'
+      responses:
+        '200':
+          description: Lista ordenada de tipos de emoción con patrón de estrés sostenido
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                example:
+                  - estres
+        '404':
+          description: El estudiante no posee una bitácora emocional registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  parameters:
+    EstudianteIdPath:
+      name: estudianteId
+      in: path
+      required: true
+      description: Identificador único (UUID) del estudiante
+      schema:
+        type: string
+        format: uuid
+        example: 33333333-3333-3333-3333-333333333333
+
+  schemas:
+    RegistrarEmocionHttpRequest:
+      type: object
+      required:
+        - fecha
+        - tipo
+        - valorEscala
+      properties:
+        fecha:
+          type: string
+          format: date
+          description: Fecha del registro emocional (YYYY-MM-DD)
+          example: '2026-11-02'
+        tipo:
+          type: string
+          minLength: 1
+          description: Tipo de emoción reportada (se normaliza en minúsculas)
+          example: estres
+        valorEscala:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: Intensidad emocional en la escala de 1 a 10
+          example: 8
+        descripcion:
+          type: string
+          nullable: true
+          description: Nota opcional libre del estudiante
+          example: Carga academica alta por examenes parciales
+
+    EmocionResponse:
+      type: object
+      required:
+        - id
+        - fecha
+        - tipo
+        - valorEscala
+        - categoria
+        - indicaEstres
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        fecha:
+          type: string
+          format: date
+          example: '2026-11-02'
+        tipo:
+          type: string
+          example: estres
+        valorEscala:
+          type: integer
+          minimum: 1
+          maximum: 10
+          example: 8
+        categoria:
+          type: string
+          enum:
+            - BAJO
+            - MEDIO
+            - ALTO
+          example: ALTO
+        descripcion:
+          type: string
+          nullable: true
+          example: Carga academica alta por examenes parciales
+        indicaEstres:
+          type: boolean
+          example: true
+
+    ResumenSemanalResponse:
+      type: object
+      required:
+        - semanaInicio
+        - promedioEstres
+        - diasDePaz
+      properties:
+        semanaInicio:
+          type: string
+          format: date
+          description: Fecha del lunes correspondiente a la semana analizada
+          example: '2026-11-02'
+        promedioEstres:
+          type: number
+          format: double
+          minimum: 0
+          description: Promedio de intensidad emocional de los registros de la semana
+          example: 5.0
+        diasDePaz:
+          type: integer
+          minimum: 0
+          description: Cantidad de registros de la semana que no indican estrés alto
+          example: 1
+
+    ErrorResponse:
+      type: object
+      required:
+        - codigo
+        - mensaje
+      properties:
+        codigo:
+          type: string
+          example: BITACORA_NO_ENCONTRADA
+        mensaje:
+          type: string
+          example: No existe una bitacora emocional para el estudiante 33333333-3333-3333-3333-333333333333

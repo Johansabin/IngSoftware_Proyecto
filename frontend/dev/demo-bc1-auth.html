@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MenteEnCasa — Demo BC1 Autenticación JWT</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; background: #f6f8fa; }
+    section { background: #fff; padding: 1.5rem; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    div { margin-bottom: 1rem; }
+    label { display: block; font-weight: 600; margin-bottom: .25rem; }
+    input { width: 100%; padding: .5rem; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+    button { padding: .6rem 1rem; border: none; border-radius: 6px; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; margin-right: .5rem; }
+    button#auth-logout-btn { background: #dc2626; }
+    #auth-status { margin-bottom: 1rem; font-weight: 500; color: #0f766e; }
+    #auth-status[data-state="error"] { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <div id="app-auth"></div>
+  <script type="module">
+    import { mountAuth } from '../js/modules/auth.js';
+    mountAuth(document.getElementById('app-auth'));
+  </script>
+</body>
+</html>

@@ -1,0 +1,278 @@
+{
+  "info": {
+    "name": "MenteEnCasa-BC6",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwt_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "jwt_token",
+      "value": ""
+    },
+    {
+      "key": "estudianteId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Feature: Politica de privacidad",
+      "item": [
+        {
+          "name": "Scenario: Consultar la politica vigente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Then el estado es 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const r = pm.response.json();",
+                  "pm.test(\"And tiene version y contenido\", () => {",
+                  "    pm.expect(r).to.include.keys(\"id\", \"version\", \"contenido\");",
+                  "    pm.expect(r.version).to.eql(\"1.0\");",
+                  "});",
+                  "pm.test(\"And no expone los consentimientos\", () => pm.expect(r).to.not.have.property(\"consentimientos\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/privacidad/politica-vigente",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "privacidad",
+                "politica-vigente"
+              ]
+            },
+            "description": "Given una politica version 1.0\nWhen la consulto\nThen recibo 200 sin datos de otros estudiantes"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Feature: Consentimiento informado",
+      "item": [
+        {
+          "name": "Scenario: Aceptar la politica",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"estudianteId\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Then el estado es 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/privacidad/consentimientos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "privacidad",
+                "consentimientos"
+              ]
+            },
+            "description": "Given un estudiante nuevo\nWhen acepta la politica\nThen recibo 201",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estudianteId\": \"{{estudianteId}}\",\n  \"aceptado\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Scenario: Revocar el consentimiento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Then el estado es 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/privacidad/consentimientos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "privacidad",
+                "consentimientos"
+              ]
+            },
+            "description": "Given un estudiante que ya acepto\nWhen envia aceptado=false\nThen recibo 201",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estudianteId\": \"{{estudianteId}}\",\n  \"aceptado\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Feature: Validacion del consentimiento",
+      "item": [
+        {
+          "name": "Scenario: Rechazar sin estudiante",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Then el estado es 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"And explica el motivo\", () => pm.expect(pm.response.json().detail).to.eql(\"El id del estudiante es obligatorio\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/privacidad/consentimientos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "privacidad",
+                "consentimientos"
+              ]
+            },
+            "description": "Given un cuerpo sin estudianteId\nWhen registro\nThen recibo 400",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"aceptado\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Scenario: Rechazar sin decision",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Then el estado es 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"And explica el motivo\", () => pm.expect(pm.response.json().detail).to.eql(\"El campo aceptado es obligatorio\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/privacidad/consentimientos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "privacidad",
+                "consentimientos"
+              ]
+            },
+            "description": "Given un cuerpo sin aceptado\nWhen registro\nThen recibo 400",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estudianteId\": \"{{estudianteId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

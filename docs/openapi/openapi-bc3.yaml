@@ -1,0 +1,288 @@
+openapi: 3.0.3
+info:
+  title: MenteEnCasa - BC3 Soporte Chat Anónimo API
+  version: 1.0.0
+  description: >
+    API REST del Bounded Context 3 (Soporte Chat Anónimo) de MenteEnCasa.
+    Permite iniciar sesiones de chat anónimo entre estudiantes y psicólogos,
+    intercambiar mensajes, consultar sesiones activas por psicólogo y cerrar sesiones.
+servers:
+  - url: http://localhost:8080
+    description: Servidor local de desarrollo
+tags:
+  - name: Soporte Chat
+    description: Gestión de sesiones de chat anónimo y mensajería
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/support-chats:
+    post:
+      tags:
+        - Soporte Chat
+      summary: Iniciar una nueva sesión de chat anónimo
+      operationId: startChat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartChatHttpRequest'
+            example:
+              psychologistId: 22222222-2222-2222-2222-222222222222
+      responses:
+        '201':
+          description: Sesión de chat creada exitosamente con seudónimo anónimo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSessionResponse'
+        '400':
+          description: Identificador de psicólogo ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/support-chats/{chatId}:
+    get:
+      tags:
+        - Soporte Chat
+      summary: Consultar el detalle de una sesión de chat por ID
+      operationId: getChat
+      parameters:
+        - name: chatId
+          in: path
+          required: true
+          description: UUID de la sesión de chat
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Detalle de la sesión de chat y sus mensajes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSessionResponse'
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Sesión de chat no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/support-chats/{chatId}/messages:
+    post:
+      tags:
+        - Soporte Chat
+      summary: Enviar un mensaje dentro de una sesión de chat activa
+      operationId: sendMessage
+      parameters:
+        - name: chatId
+          in: path
+          required: true
+          description: UUID de la sesión de chat
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageHttpRequest'
+            example:
+              content: Hola, necesito apoyo con mi estrés académico.
+              senderRole: STUDENT
+      responses:
+        '200':
+          description: Mensaje enviado y sesión actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSessionResponse'
+        '400':
+          description: Contenido inválido, rol nulo o sesión cerrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Sesión de chat no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/support-chats/{chatId}/close:
+    post:
+      tags:
+        - Soporte Chat
+      summary: Cerrar una sesión de chat activa
+      operationId: closeChat
+      parameters:
+        - name: chatId
+          in: path
+          required: true
+          description: UUID de la sesión de chat
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Sesión de chat cerrada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSessionResponse'
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Sesión de chat no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/support-chats/psychologists/{psychologistId}/active:
+    get:
+      tags:
+        - Soporte Chat
+      summary: Listar sesiones activas asignadas a un psicólogo
+      operationId: getActiveChatsByPsychologist
+      parameters:
+        - name: psychologistId
+          in: path
+          required: true
+          description: UUID del psicólogo
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Lista de sesiones activas del psicólogo
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChatSessionResponse'
+        '400':
+          description: Identificador de psicólogo inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    StartChatHttpRequest:
+      type: object
+      required:
+        - psychologistId
+      properties:
+        psychologistId:
+          type: string
+          format: uuid
+          description: Identificador único del psicólogo asignado
+    SendMessageHttpRequest:
+      type: object
+      required:
+        - content
+        - senderRole
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: Contenido del mensaje
+        senderRole:
+          type: string
+          enum:
+            - STUDENT
+            - PSYCHOLOGIST
+          description: Rol del remitente del mensaje
+    MessageResponse:
+      type: object
+      required:
+        - id
+        - content
+        - senderRole
+        - sentAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        content:
+          type: string
+        senderRole:
+          type: string
+          enum:
+            - STUDENT
+            - PSYCHOLOGIST
+        sentAt:
+          type: string
+          format: date-time
+    ChatSessionResponse:
+      type: object
+      required:
+        - id
+        - studentPseudonym
+        - psychologistId
+        - status
+        - messages
+      properties:
+        id:
+          type: string
+          format: uuid
+        studentPseudonym:
+          type: string
+          example: estudiante-a1b2c3d4
+        psychologistId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - CLOSED
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageResponse'
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          example: No existe una sesion de chat con el id indicado

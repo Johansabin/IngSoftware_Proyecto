@@ -1,0 +1,100 @@
+{
+  "info": {
+    "name": "MenteEnCasa - BC1 Autenticacion JWT BDD",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8080" },
+    { "key": "jwt_token", "value": "" },
+    { "key": "estudianteId", "value": "" },
+    { "key": "sessionId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Scenario: Login institucional exitoso guarda jwt_token (200)",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Then responde 200 OK', () => pm.response.to.have.status(200));",
+            "const b = pm.response.json();",
+            "pm.environment.set('jwt_token', b.token);",
+            "pm.collectionVariables.set('jwt_token', b.token);",
+            "pm.collectionVariables.set('estudianteId', b.estudianteId);",
+            "pm.collectionVariables.set('sessionId', b.id);"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"codigoUniversitario\":\"20214567\",\"contrasena\":\"Password123*\",\"ipOrigen\":\"127.0.0.1\"}" },
+        "url": "{{base_url}}/api/v1/auth/login"
+      }
+    },
+    {
+      "name": "Scenario: Consultar perfil /me con Bearer token válido (200)",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": ["pm.test('Then responde 200 OK', () => pm.response.to.have.status(200));"]
+        }
+      }],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+        "url": "{{base_url}}/api/v1/auth/me"
+      }
+    },
+    {
+      "name": "Scenario: Rechazar /me sin token (401)",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": ["pm.test('Then responde 401 Unauthorized', () => pm.response.to.have.status(401));"]
+        }
+      }],
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/auth/me"
+      }
+    },
+    {
+      "name": "Scenario: Logout revoca token JWT (200)",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": ["pm.test('Then responde 200 OK', () => pm.response.to.have.status(200));"]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"sessionId\":\"{{sessionId}}\"}" },
+        "url": "{{base_url}}/api/v1/auth/logout"
+      }
+    },
+    {
+      "name": "Scenario: Rechazar /me con token revocado (401)",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": ["pm.test('Then responde 401 Unauthorized', () => pm.response.to.have.status(401));"]
+        }
+      }],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+        "url": "{{base_url}}/api/v1/auth/me"
+      }
+    }
+  ]
+}
